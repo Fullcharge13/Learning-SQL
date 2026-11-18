@@ -190,7 +190,21 @@ def test_stall_version_and_commands():
     """판 표시와 가게 시험 명령이 README에 있다"""
     text, _ = _built()
     assert "node tests/sim/stall.js" in text and "node tests/stall_requests.js" in text
-    assert _app_version() == "v0.4" and "# 두억이와 SQL! v0.4\n" in text
+    assert _app_version() == "v0.5" and "# 두억이와 SQL! v0.5\n" in text
+
+
+def test_workshop_section():
+    """v0.5: 「분석 보고서 공방」 절과 보고서 표가 data/reports.js에서 나오고, 보고서를 하나 빼면 표도 따라 바뀐다"""
+    text, n = _built()
+    sect = text.split("## 분석 보고서 공방")[1].split("\n## ")[0]
+    assert "### 보고서 5편" in sect and "장터 안내 책자" in sect and "계절 주문 보고서" in sect
+    assert "XP 5" in sect and "XP 20" in sect and "첫 보고서" in sect and "보고서 장인" in sect
+    assert "| `node tests/reports.js` |" in text and n["badges"] == 18
+    d = copy.deepcopy(_data())
+    gone = d["workshop"]["REPORTS"].pop()
+    t2, _ = readme_gen.build(d)
+    s2 = t2.split("## 분석 보고서 공방")[1].split("\n## ")[0]
+    assert "### 보고서 4편" in s2 and gone["title"] not in s2
 
 
 def test_theme_line():

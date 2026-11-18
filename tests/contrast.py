@@ -48,7 +48,7 @@ NEED_TEXT, NEED_LARGE = 4.5, 3.0
 ART_TEXT = [".badge-art > text", ".badge-art text"]
 # 밝게 기준(v0.3.3 코드로 만든 tests/fixtures/contrast-light-baseline.json) 뒤에 새로 생긴 화면 부분. 대비는 재지만 밝게 비교
 # 목록(digests)에는 넣지 않는다(v0.3.3에 없던 줄이라 견줄 기준이 없음): v0.3.4 설정 「화면」 묶음
-NEW_SINCE_BASELINE = [".theme-set"]
+NEW_SINCE_BASELINE = [".theme-set"] + [x for x in os.environ.get("CONTRAST_SKIP_NEW", "").split(",") if x]
 
 CHECK_JS = r"""(opts) => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
@@ -624,6 +624,41 @@ def sc_dev(r):
         r.cap(a, "dev-stall")
 
 
+def sc_workshop(r):
+    """v0.5 분석 보고서 공방: 홈 카드(점) → 공방 목록 → R1 조립·종이 표 → 막대 절·결론(오답 표시) → 완성 창 → 책장 → 다시 보기"""
+    import flow
+    with _app(r, save=_seed(**{k: v for k, v in flow._ws_seed(5).items() if k != "settings"}), real=True) as a:
+        a.start()
+        r.cap(a, "home-workshop")
+        flow._to_workshop(a)
+        r.cap(a, "workshop-list")
+        rep = next(x for x in flow._reports(a) if x["id"] == "R1")
+        flow._open_report(a, "R1")
+        a.page.wait_for_selector("#rp-build .bbank")
+        r.cap(a, "report-build")
+        flow._solve_section(a, rep["sections"][0])
+        a.page.wait_for_selector("#rp-build .bbank")
+        a.place(rep["sections"][1]["build"]["cards"])
+        flow._submit_section(a)
+        a.page.wait_for_selector(".rp-sec[data-k='1'] .bar-row")
+        c = rep["sections"][1]["conclude"]
+        flow._pick(a, next(o for i, o in enumerate(c["options"]) if i != c["answer"]))
+        a.page.wait_for_selector(".rp-opt.wrong")
+        r.cap(a, "report-bars-wrong")
+        flow._pick(a, c["options"][c["answer"]])
+        a.page.wait_for_selector("#rp-build .bbank")
+        flow._solve_section(a, rep["sections"][2])
+        a.page.wait_for_selector(".modal.report-done")
+        r.cap(a, "report-done")
+        a.page.wait_for_timeout(flow.GUARD_WAIT)
+        a.page.click(".modal.report-done .btn.primary")
+        a.page.wait_for_selector(".ws-shelf .ws-item.done")
+        r.cap(a, "workshop-shelf")
+        a.page.click('.ws-shelf [data-report="R1"]')
+        a.page.wait_for_selector(".screen.report.read-only .rp-sec[data-k='2'] .bar-row")
+        r.cap(a, "report-read-only")
+
+
 def run_app(theme, skip_art=False):
     import flow
     flow.env()
@@ -637,6 +672,7 @@ def run_app(theme, skip_art=False):
     r.scenario("3장 통과: 가게·칸 편집기", lambda: sc_stall(r))
     r.scenario("7장 통과: 전체 조립·오류", lambda: sc_stall7(r))
     r.scenario("개발자 모드 띠", lambda: sc_dev(r))
+    r.scenario("5장 통과: 분석 보고서 공방(v0.5)", lambda: sc_workshop(r))
     return r
 
 

@@ -57,6 +57,9 @@
 - test_theme_*(v0.3.4 밤의 장터): 첫 그림부터 어둡게(번쩍임 없음)·시스템 따라가기·설정 세 단추(새로 고침·개발자 모드·가져오기 뒤 유지)·
 - test_advanced_7 / test_advanced_path_12(v0.4): 7장 평가 뒤 7-A1 끝까지 풀기, 12장까지 통과한 홈 학습 길의 심화 별 36개·캡션·넘침 없음.
   어둡게 배포판 CSP 위반 0. 대비는 tests/contrast.py(어둡게 엄격·밝게 기준 비교)
+- test_workshop_*·test_report_*(v0.5 분석 보고서 공방): 5장 전 잠김, R1 처음부터 끝까지(조립 → 표·막대 → 결론 오답 한 번 → 정답 → 완성 창
+  → 책장 → 다시 보기), 절 도중 새로 고침 뒤 카드·결론 차례가 남음, 실행·제출·결론 빠르게 두 번 누르기에도 XP 한 번, 10번 드나든 뒤 알림 한 번,
+  개발자 모드 다섯 편 열림, 어둡게 + 배포 CSP 위반 0. 캡처 test_workshop_shots → .superpowers/sdd/v0.5/shots(아이폰 17·SE, 밝게·어둡게)
 - test_tutorial_*(v0.3.3): 첫 사용 튜토리얼 카드 4장·직접 해 보기·건너뛰기·옛 저장/개발자 모드는 바로 홈·설정 다시 보기·아이폰 17/SE 화면
 """
 
@@ -546,9 +549,9 @@ def traverse(device):
             a.page.wait_for_selector(".screen.%s" % name)
             at(name, a)
             if name == "badges":
-                # 판정 R49(D7): 심화 레슨이 없는 v0.1은 심화 배지 둘을 숨겨 16개 중 14개만 보임
+                # 판정 R49(D7): 심화 레슨이 없는 빌드는 심화 배지 둘을 숨겨 18개(v0.5 공방 배지 2개 더함) 중 16개만 보임
                 title = a.page.inner_text(".page-title")
-                assert title.endswith("/14"), title
+                assert title.endswith("/16"), title
                 assert "심화 첫걸음" not in a.page.inner_text(".badge-grid")
         res["_errors_left"] = list(a.errors)
     _traversals[device] = res
@@ -1130,7 +1133,7 @@ def test_advanced_branch():
         a.page.click('[data-go="badges"]')
         a.page.wait_for_selector(".screen.badges")
         got_badges = len(a.save()["badges"])
-        assert re.sub(r"\s+", " ", a.page.inner_text(".page-title")).strip() == "배지 %d/16" % got_badges, a.page.inner_text(".page-title")
+        assert re.sub(r"\s+", " ", a.page.inner_text(".page-title")).strip() == "배지 %d/18" % got_badges, a.page.inner_text(".page-title")
         assert "끝낸 심화" in a.page.inner_text(".stat-grid")
         a.shot("adv-badges.png", full=True)
         m = measure(a, "badges-adv")
@@ -4463,6 +4466,374 @@ def test_theme_dark_csp():
         assert st["theme"] == "dark" and st["scheme"] == "dark", st
         assert v == [] and w.foreign == [], (v, w.foreign)
         assert not a.errors, a.errors
+
+
+
+# ---------------------------------------------------------------- v0.5 분석 보고서 공방
+
+def _ws_seed(last_ch, **extra):
+    s = _seed_through(last_ch)
+    s["tutorial"] = "done"
+    s["settings"] = {"sound": False, "dailyGoal": 20, "name": ""}
+    s.update(extra)
+    return s
+
+
+def _ws_card(a):
+    return a.js(r"""() => { const c = document.querySelector('.workshop-card'); if (!c) return null;
+      return { locked: c.classList.contains('locked'), text: c.innerText.replace(/\s+/g, ' ').trim(),
+               dot: !!c.querySelector('.ws-dot'), go: !!c.querySelector('#workshop') }; }""")
+
+
+def _to_workshop(a):
+    a.page.click("#workshop")
+    a.page.wait_for_selector("#app[data-screen=workshop] .screen.workshop")
+
+
+def _open_report(a, rid):
+    a.page.click('.screen.workshop [data-report="%s"]' % rid)
+    a.page.wait_for_selector("#app[data-screen=report] .report-paper", timeout=20_000)
+
+
+def _reports(a):
+    return a.js("() => window.__dueogi.ctx.loadReports()")
+
+
+def _ws(a):
+    return (a.save() or {}).get("workshop") or {}
+
+
+def _submit_section(a):
+    """조립 줄의 카드로 「제출」 → 결론 고르기가 뜰 때까지(통과 뒤 0.6초에 종이를 다시 그림)"""
+    a.wait_engine()
+    a.page.wait_for_selector("#submit:not([disabled])")
+    a.page.click("#submit")
+    a.page.wait_for_selector(".rp-conclude, #console .err-panel", timeout=20_000)
+    assert a.page.query_selector(".rp-conclude"), "build not accepted: " + a.page.inner_text("#console")
+
+
+def _pick(a, text):
+    h = a.page.evaluate_handle("(t) => [...document.querySelectorAll('.rp-opt')].find((b) => b.innerText.trim() === t) || null", text)
+    assert h.as_element(), "option %r not on screen" % text
+    h.as_element().click()
+
+
+def _solve_section(a, sec, wrong_first=False):
+    a.place(sec["build"]["cards"])
+    _submit_section(a)
+    c = sec["conclude"]
+    if wrong_first:
+        _pick(a, next(o for i, o in enumerate(c["options"]) if i != c["answer"]))
+        a.page.wait_for_selector(".rp-opt.wrong")
+        assert "표를 다시 봐요" in a.page.inner_text("#rp-feedback")
+    _pick(a, c["options"][c["answer"]])
+
+
+def _toast_count(a, needle):
+    return a.js("(n) => [...document.querySelectorAll('#toasts .toast')].filter((t) => t.innerText.includes(n)).length", needle)
+
+
+def _bar_widths(a, k):
+    """k절 막대의 채움 너비(트랙 대비 %)"""
+    return a.js("""(k) => [...document.querySelectorAll(`.rp-sec[data-k="${k}"] .bar-row`)].map((r) => {
+      const t = r.querySelector('.bar-track').getBoundingClientRect().width - 3, f = r.querySelector('.bar-fill').getBoundingClientRect().width;
+      return Math.round(f / t * 100); })""", k)
+
+
+def test_workshop_locked():
+    """5장 평가 전: 홈 카드는 잠김 안내만(단추 없음), 공방 목록은 모두 잠김, 보고서는 열리지 않음"""
+    with App("iPhone 17", save=_ws_seed(4), url=real_url()) as a:
+        a.start()
+        c = _ws_card(a)
+        assert c and c["locked"] and not c["go"] and not c["dot"], c
+        assert "5장을 끝내면 첫 보고서 의뢰가 와요" in c["text"], c
+        a.js("() => window.__dueogi.ctx.show('workshop')")
+        a.page.wait_for_selector(".screen.workshop")
+        assert a.page.query_selector_all(".ws-item.locked").__len__() == 5
+        assert not a.page.query_selector("[data-report]")
+        a.js("() => window.__dueogi.ctx.show('report', { id: 'R1' })")
+        a.page.wait_for_selector(".screen.workshop")
+        assert "5장을 끝내면 열려요" in a.page.inner_text("#toasts")
+        assert a.save().get("workshop") is None
+        assert not a.page.query_selector(".tabbar"), "공방 화면에는 탭 줄이 없음"
+        assert not a.errors, a.errors
+
+
+def test_report_r1_full():
+    """R1 처음부터 끝까지: 홈 카드 점 → 공방 → 조립 → 표 → 결론 오답 한 번 → 정답 → 막대 → … → 완성 창 → 책장 → 다시 보기"""
+    with App("iPhone 17", save=_ws_seed(5), url=real_url()) as a:
+        a.start()
+        c = _ws_card(a)
+        assert c and not c["locked"] and c["dot"] and "의뢰 1편 · 완성 0편" in c["text"], c
+        xp0 = a.save()["xp"]
+        _to_workshop(a)
+        assert a.page.query_selector('.ws-item.open [data-report="R1"]')
+        rep = next(r for r in _reports(a) if r["id"] == "R1")
+        _open_report(a, "R1")
+        for k, sec in enumerate(rep["sections"]):
+            _solve_section(a, sec, wrong_first=(k == 0))
+            if k < len(rep["sections"]) - 1:
+                a.page.wait_for_selector(".rp-sec[data-k='%d'] .rp-conc" % k)
+                a.page.wait_for_selector("#rp-build .bbank")
+            if k == 0:
+                assert a.page.query_selector(".rp-sec[data-k='0'] .rtable"), "1절 표가 종이에"
+            if k == 1:
+                a.page.wait_for_selector(".rp-sec[data-k='1'] .bar-row")
+                w = _bar_widths(a, 1)
+                assert len(w) == 5 and w[-1] >= 98 and all(x <= w[-1] for x in w), w
+        a.page.wait_for_selector(".modal.report-done", timeout=10_000)
+        done_text = a.page.inner_text(".modal.report-done")
+        assert "XP +20" in done_text and "첫 보고서" in done_text and rep["finale"][:10] in done_text, done_text
+        s = a.save()
+        assert s["xp"] - xp0 == 35, (xp0, s["xp"])
+        assert "first_report" in s["badges"]
+        assert "R1" in s["workshop"]["done"] and "R1" not in s["workshop"]["open"], s["workshop"]
+        a.page.wait_for_timeout(GUARD_WAIT)
+        a.page.click(".modal.report-done .btn.primary")
+        a.page.wait_for_selector(".screen.workshop .ws-shelf .ws-item.done")
+        # 다시 보기: 질의를 다시 돌려 같은 보고서(읽기만)
+        a.page.click('.ws-shelf [data-report="R1"]')
+        a.page.wait_for_selector(".screen.report.read-only .rp-finale")
+        a.page.wait_for_selector(".rp-sec[data-k='2'] .bar-row")
+        assert len(a.page.query_selector_all(".rp-sec")) == 3
+        assert len(a.page.query_selector_all(".rp-conc")) == 3
+        assert not a.page.query_selector("#rp-build") and not a.page.query_selector(".rp-conclude")
+        assert a.save()["xp"] - xp0 == 35, "다시 보기는 XP 없음"
+        a.page.click("#rp-back")
+        a.page.wait_for_selector(".screen.workshop")
+        a.page.click("#ws-close")
+        a.page.wait_for_selector(".screen.home")
+        c = _ws_card(a)
+        assert not c["dot"] and "완성 1편" in c["text"], c
+        assert not a.errors, a.errors
+
+
+def test_report_resume():
+    """절 도중에 놓은 카드가 새로 고침 뒤에도 남고, 결론 차례도 남는다"""
+    with App("iPhone 17", save=_ws_seed(5), url=real_url()) as a:
+        a.start()
+        rep = next(r for r in _reports(a) if r["id"] == "R1")
+        cards = rep["sections"][0]["build"]["cards"]
+        _to_workshop(a)
+        _open_report(a, "R1")
+        a.page.wait_for_selector("#rp-build .bbank")
+        for t in cards[:3]:
+            a.tap_card(t)
+        assert a.line_texts() == cards[:3]
+        a.page.reload()
+        a.page.wait_for_selector(".screen.splash #go")
+        a.start()
+        assert _ws_card(a)["go"]
+        _to_workshop(a)
+        assert a.page.query_selector('.ws-item.doing [data-report="R1"]'), "진행 중으로 보임"
+        _open_report(a, "R1")
+        a.page.wait_for_selector("#rp-build .bbank")
+        assert a.line_texts() == cards[:3], a.line_texts()
+        a.place(cards)
+        _submit_section(a)
+        a.page.reload()
+        a.page.wait_for_selector(".screen.splash #go")
+        a.start()
+        _to_workshop(a)
+        _open_report(a, "R1")
+        a.page.wait_for_selector(".rp-conclude")
+        assert a.page.query_selector(".rp-sec[data-k='0'] .rp-result"), "통과한 절 결과가 종이에 남음"
+        assert not a.errors, a.errors
+
+
+def test_report_double_tap():
+    """「실행」·「제출」·결론을 빠르게 두 번 눌러도 XP는 한 번(절 5)"""
+    with App("iPhone 17", save=_ws_seed(5), url=real_url()) as a:
+        a.start()
+        rep = next(r for r in _reports(a) if r["id"] == "R1")
+        sec = rep["sections"][0]
+        xp0 = a.save()["xp"]
+        _to_workshop(a)
+        _open_report(a, "R1")
+        a.place(sec["build"]["cards"])
+        a.wait_engine()
+        a.page.wait_for_selector("#run:not([disabled])")
+        a.page.dblclick("#run")
+        a.page.wait_for_selector("#console .rtable", timeout=20_000)
+        a.page.wait_for_selector("#submit:not([disabled])")
+        a.page.dblclick("#submit")
+        a.page.wait_for_selector(".rp-conclude", timeout=20_000)
+        right = sec["conclude"]["options"][sec["conclude"]["answer"]]
+        # 같은 단추를 한 JS 호출 안에서 두 번 누름(Playwright dblclick은 두 번째 누름이 다시 그린 뒤에 떨어져 진짜 두 번 누르기가 아님)
+        n = a.js("""(t) => { const b = [...document.querySelectorAll('.rp-opt')].find((x) => x.innerText.trim() === t);
+          if (!b) return 0; b.click(); b.click(); return 2; }""", right)
+        assert n == 2, "right option not on screen"
+        a.page.wait_for_selector("#rp-build .bbank")
+        a.page.wait_for_timeout(400)
+        s = a.save()
+        assert s["xp"] - xp0 == 5, (xp0, s["xp"])
+        assert s["workshop"]["open"]["R1"]["step"] == 1, s["workshop"]
+        assert _toast_count(a, "1절 완성") == 1, "double tap on the conclusion must finish the section once: %r" % a.page.inner_text("#toasts")
+        assert not a.errors, a.errors
+
+
+def test_reentry_workshop():
+    """공방·보고서를 10번 드나든 뒤 한 번 누르면 한 번만: 결론 알림 한 번, XP 한 번, 저장 한 번(v0.3.3 규칙)"""
+    with App("iPhone 17", save=_ws_seed(5), url=real_url()) as a:
+        a.start()
+        rep = next(r for r in _reports(a) if r["id"] == "R1")
+        for _ in range(REENTER_N):
+            _to_workshop(a)
+            a.page.click("#ws-close")
+            a.page.wait_for_selector(".screen.home")
+        _to_workshop(a)
+        for _ in range(REENTER_N):
+            _open_report(a, "R1")
+            a.page.wait_for_selector("#rp-build .bbank")
+            a.page.click("#rp-back")
+            a.page.wait_for_selector(".screen.workshop")
+        # 10번 드나든 뒤 실행기 구독이 남지 않음(떠날 때 조립 화면을 뗌)
+        n_listen = a.js("() => window.__dueogi.ctx.sql._listeners.size")
+        assert n_listen == 0, "engine listeners left after leaving the report 10 times: %r" % n_listen
+        # 「제출」을 누르자마자 떠남: 늦게 끝난 채점이 공방 화면 위에 종이를 그리거나 저장(built)을 바꾸지 않음
+        _open_report(a, "R1")
+        a.place(rep["sections"][0]["build"]["cards"])
+        a.wait_engine()
+        a.page.wait_for_selector("#submit:not([disabled])")
+        a.js("() => { document.querySelector('#submit').click(); document.querySelector('#rp-back').click(); }")
+        a.page.wait_for_timeout(1500)
+        assert a.page.query_selector(".screen.workshop"), "workshop screen must stay"
+        assert not a.page.query_selector(".report-paper"), "late grading drew the report paper over the workshop"
+        assert not (_ws(a).get("open", {}).get("R1", {}) or {}).get("built"), "late grading saved built: true after leaving"
+        _open_report(a, "R1")
+        xp0 = a.save()["xp"]
+        a.js("""() => { window.__writes = 0; const k = 'dueogi-sql-save', o = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (key, v) { if (key === k && v.includes('"done":{"R1"') === false && v.includes('"step":1')) window.__writes++; return o.call(this, key, v); }; }""")
+        _solve_section(a, rep["sections"][0])
+        a.page.wait_for_selector("#rp-build .bbank")
+        a.page.wait_for_timeout(500)
+        assert _toast_count(a, "1절 완성") == 1, a.page.inner_text("#toasts")
+        assert a.save()["xp"] - xp0 == 5
+        assert a.js("() => window.__writes") == 1, a.js("() => window.__writes")
+        assert not a.errors, a.errors
+
+
+def test_report_load_errors():
+    """보고서 파일 받기 실패: 404(새 판) → 「새로 고치기」, 요청 실패 → 「다시 시도」, 다시 되면 「다시 시도」로 펼쳐짐"""
+    with App("iPhone 17", save=_ws_seed(5), url=real_url()) as a:
+        a.start()
+        mode = {"m": "404"}
+
+        def route(r):
+            if mode["m"] == "404":
+                r.fulfill(status=404, body="not found")
+            elif mode["m"] == "abort":
+                r.abort()
+            else:
+                r.continue_()
+        a.context.route("**/reports-*.json", route)
+        _to_workshop(a)
+        a.page.click('.screen.workshop [data-report="R1"]')
+        a.page.wait_for_selector(".report-wait[data-state=error][data-kind=stale]", timeout=15_000)
+        assert "새로 고치기" in a.page.inner_text("#rp-retry")
+        a.page.click("#rp-home")
+        a.page.wait_for_selector(".screen.workshop")
+        # 앞의 실패는 기억하지 않음 → 이번엔 네트워크 실패
+        mode["m"] = "abort"
+        a.page.click('.screen.workshop [data-report="R1"]')
+        a.page.wait_for_selector(".report-wait[data-state=error][data-kind=offline]", timeout=15_000)
+        assert "다시 시도" in a.page.inner_text("#rp-retry")
+        mode["m"] = "ok"
+        a.page.click("#rp-retry")
+        a.page.wait_for_selector(".report-paper", timeout=15_000)
+        a.page.wait_for_selector("#rp-build .bbank")
+        assert not [e for e in a.errors if e.startswith("pageerror")], a.errors
+
+
+def test_workshop_dev_all_open():
+    """개발자 모드: 새 저장이어도 보고서 다섯 편이 모두 열림(R5도 펼쳐짐). 학습 기록 칸은 그대로"""
+    with App("iPhone 17", save=_ws_seed(0), url=real_url(), init_js="try{localStorage.setItem('dueogi-sql.dev','1')}catch(e){}") as a:
+        a.start()
+        c = _ws_card(a)
+        assert c and not c["locked"] and "의뢰 5편" in c["text"], c
+        _to_workshop(a)
+        assert len(a.page.query_selector_all(".ws-item.open")) == 5
+        _open_report(a, "R5")
+        a.page.wait_for_selector("#rp-build .bbank")
+        assert "한약수" in a.page.inner_text(".rp-client")
+        assert a.js("() => window.__dueogi.ctx.dev") is True
+        assert not a.errors, a.errors
+
+
+def test_workshop_dark_csp():
+    """어둡게 + 배포 CSP: 공방 → R1 1절 조립·결론 → 2절 막대가 그려짐 → 위반 0, 앱 밖 요청 0"""
+    a, w = _csp_app(save=_ws_seed(5), url=real_url(), init_js=_theme_init("dark"))
+    with a:
+        a.start()
+        assert a.js(THEME_STATE_JS)["theme"] == "dark"
+        rep = next(r for r in _reports(a) if r["id"] == "R1")
+        _to_workshop(a)
+        _open_report(a, "R1")
+        _solve_section(a, rep["sections"][0])
+        a.page.wait_for_selector("#rp-build .bbank")
+        _solve_section(a, rep["sections"][1])
+        a.page.wait_for_selector(".rp-sec[data-k='1'] .bar-row")
+        w1 = _bar_widths(a, 1)
+        assert max(w1) >= 98 and min(w1) > 0, w1
+        v = w.violations()
+        print("    dark workshop: %d requests, foreign %s, violations %s, bars %s" % (w.requests, w.foreign, v, w1))
+        assert v == [] and w.foreign == [], (v, w.foreign)
+        assert not a.errors, a.errors
+
+
+def _ws_shot_dir():
+    d = os.path.join(ROOT, ".superpowers", "sdd", "v0.5", "shots")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def test_workshop_shots():
+    """아이폰 17·SE, 밝게·어둡게: 홈 카드, 공방 목록, 막대 절, 결론, 완성 창, 책장. 화면마다 넘침·작은 단추 없음"""
+    d = _ws_shot_dir()
+    fails = []
+    for device in ("iPhone 17", "iPhone SE (3rd gen)"):
+        for theme in ("light", "dark"):
+            tag = "%s-%s" % (slug(device).replace("-(3rd-gen)", ""), theme)
+            with App(device, save=_ws_seed(5), url=real_url(), init_js=_theme_init(theme)) as a:
+                a.start()
+                rep = next(r for r in _reports(a) if r["id"] == "R1")
+                a.page.evaluate("() => document.querySelector('.workshop-card').scrollIntoView({ block: 'center' })")
+                a.page.screenshot(path=os.path.join(d, "%s-home-card.png" % tag))
+                _measure_ok(a, "home-card", fails)
+                _to_workshop(a)
+                a.page.screenshot(path=os.path.join(d, "%s-list.png" % tag))
+                _measure_ok(a, "workshop", fails)
+                _open_report(a, "R1")
+                a.page.wait_for_selector("#rp-build .bbank")
+                _measure_ok(a, "report-build", fails)
+                _solve_section(a, rep["sections"][0])
+                a.page.wait_for_selector("#rp-build .bbank")
+                a.place(rep["sections"][1]["build"]["cards"])
+                _submit_section(a)
+                a.page.wait_for_selector(".rp-sec[data-k='1'] .bar-row")
+                a.page.evaluate("() => document.querySelector('.rp-sec[data-k=\"1\"]').scrollIntoView({ block: 'start' })")
+                a.page.wait_for_timeout(200)
+                a.page.screenshot(path=os.path.join(d, "%s-bars.png" % tag))
+                a.page.evaluate("() => document.querySelector('.rp-conclude').scrollIntoView({ block: 'center' })")
+                a.page.screenshot(path=os.path.join(d, "%s-conclude.png" % tag))
+                _measure_ok(a, "report-conclude", fails)
+                c = rep["sections"][1]["conclude"]
+                _pick(a, c["options"][c["answer"]])
+                a.page.wait_for_selector("#rp-build .bbank")
+                _solve_section(a, rep["sections"][2])
+                a.page.wait_for_selector(".modal.report-done")
+                a.page.wait_for_timeout(300)
+                a.page.screenshot(path=os.path.join(d, "%s-done.png" % tag))
+                _measure_ok(a, "report-done", fails)
+                a.page.wait_for_timeout(GUARD_WAIT)
+                a.page.click(".modal.report-done .btn.primary")
+                a.page.wait_for_selector(".ws-shelf .ws-item.done")
+                a.page.wait_for_timeout(200)
+                a.page.screenshot(path=os.path.join(d, "%s-shelf.png" % tag))
+                _measure_ok(a, "workshop-shelf", fails)
+                assert not a.errors, a.errors
+    print("    shots: %s" % d)
+    assert not fails, fails
 
 
 def _select(argv):

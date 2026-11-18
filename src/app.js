@@ -15,6 +15,9 @@ import { readResume, writeResume, clearResume } from "./resume.js";
 import { createLessonData, chaptersForConcepts } from "./lessondata.js";
 import { advancedIds } from "./advanced.js";
 import { loadDevChapters } from "./lessondev.js";
+import { createReportData } from "./reportdata.js";
+import { setReportIndex, reportIndexOf } from "./workshop/state.js";
+import { loadDevReports } from "./reportdev.js";
 import { createSound } from "./sound.js";
 import { applyTheme, watchSystem } from "./theme.js";
 import { SqlRun } from "./sqlrun.js";
@@ -32,9 +35,11 @@ import * as closet from "./ui/closet.js";
 import * as settings from "./ui/settings.js";
 import * as stall from "./ui/stall.js";
 import * as tutorial from "./ui/tutorial.js";
+import * as workshop from "./ui/workshop.js";
+import * as report from "./ui/report.js";
 
-export const VERSION = "v0.4";
-const SCREENS = { splash, home, lesson, done, badges, closet, settings, stall, tutorial };
+export const VERSION = "v0.5";
+const SCREENS = { splash, home, lesson, done, badges, closet, settings, stall, tutorial, workshop, report };
 
 // ---- 저장소 (사파리 사생활 보호 모드 등에서 localStorage 접근이 막혀도 앱은 돈다) ----
 function pickStorage() {
@@ -58,6 +63,18 @@ async function initLessonData() {
     return createLessonData({ index: window.DUEOGI_LESSON_INDEX, files: window.DUEOGI_CHAPTER_FILES, base: location.href });
   }
   return createLessonData({ modules: await loadDevChapters() });
+}
+
+// 분석 보고서 공방(v0.5): 배포판은 build.py가 넣은 파일 이름(window.DUEOGI_REPORTS_FILE) → 공방을 열 때 받음(서비스 작업자가 미리 받아 둠).
+// 개발판은 data/reports.js를 import(reportdev.js, 배포판에서는 빈 모듈). 어느 쪽이든 check 함수는 빠진 모양
+const reportData = createReportData({ file: window.DUEOGI_REPORTS_FILE || null, base: location.href, dev: loadDevReports });
+// 보고서 색인(id·열리는 장·절 수·제목·의뢰인): 홈 카드·공방 목록·열림 판정에 쓴다. 배포판은 build.py가 넣은 window.DUEOGI_REPORT_INDEX,
+// 개발판은 data/reports.js에서 만든다. 못 만들면 공방 카드를 그리지 않는다(앱은 그대로)
+async function initReportIndex() {
+  try {
+    const idx = Array.isArray(window.DUEOGI_REPORT_INDEX) ? window.DUEOGI_REPORT_INDEX : reportIndexOf(await reportData.load());
+    if (idx.length) setReportIndex(idx);
+  } catch (e) { console.warn("report index", e); }
 }
 
 const app = {
@@ -317,7 +334,9 @@ const ctx = {
   getChapter: (n) => app.data.getChapter(n),
   chaptersForConcepts: (concepts) => chaptersForConcepts(app.chapters, concepts, app.save.completed_lessons),
   swChanged: () => app.swChanged,
-  get chapterFiles() { return app.data ? app.data.fileList() : []; },
+  // 오프라인 준비(설정): 장 파일 + 보고서 파일(v0.5)이 모두 저장본에 있어야 준비 완료
+  get chapterFiles() { return [...(app.data ? app.data.fileList() : []), ...reportData.fileList()]; },
+  loadReports: () => reportData.load(),
   lessonState, currentLessonId,
   today: () => localDate(),
   sql,   // SqlRun: 설명 카드·보기 표·카드 조립·매일 도전 틀이 함께 씀
@@ -356,6 +375,7 @@ async function boot() {
     console.error(e);
     app.chapters = [];
   }
+  await initReportIndex();
   app.lessons = app.chapters.flatMap((c) => c.lessons);
   app.advanced = app.chapters.flatMap((c) => c.advanced || []);
   if (app.lessons.length) resume.read();   // 낡은 기록 치우기(레슨 목록을 못 받았으면 건드리지 않음)

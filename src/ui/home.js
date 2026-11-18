@@ -7,6 +7,7 @@ import { esc, icon, bar, dueogiSays, dialog, toast, applyLayout } from "./dom.js
 import { tabBar, bindTabs, statusBar, stallTabOf } from "./nav.js";
 import { pathEndText } from "../curriculum.js";
 import { hasNewContent } from "../newcontent.js";
+import { workshopCardHTML } from "./workshop.js";
 
 // 「새 내용」 점(v0.7.1): 노드 옆 작은 꼬리표. 누르기는 노드가 받는다(pointer-events: none, 노드 크기 그대로)
 const NEW_LABEL = "새 내용 있음";
@@ -188,13 +189,14 @@ export function render(root, ctx) {
     ${statusBar(save)}
     <main>
       <h1 class="sr">학습 길</h1>
-      ${dst && dst.state !== "locked" ? dailyCard(dst) : ""}
+      ${dst && dst.state !== "locked" ? dailyCard(dst) + workshopCardHTML(ctx) : ""}
       <section class="hello">
         ${dueogiSays({ outfit: save.outfit, face: line.face, text: line.text, size: 92, cls: notice ? "refund-notice" : "" })}
         ${cur && !allDone ? `<button class="btn primary wide" id="continue">${icon("play")}<span>${save.completed_lessons.length ? "이어서 하기" : "첫 레슨 시작"} · ${esc(cur.id)} ${esc(cur.title)}</span></button>` : ""}
         ${allDone ? `<p class="all-done">준비된 레슨을 모두 끝냈어요. 다시 풀거나 복습하며 XP를 모아 봐요.</p>` : ""}
       </section>
       ${dst && dst.state === "locked" ? dailyCard(dst) : ""}
+      ${!dst || dst.state === "locked" ? workshopCardHTML(ctx) : ""}
       ${reviewCard(save)}
       ${questCard(save)}
       ${sections || '<p class="panel">레슨을 불러오지 못했어요. 새로고침해 주세요.</p>'}
@@ -207,6 +209,8 @@ export function render(root, ctx) {
   if (go) go.addEventListener("click", () => ctx.show("lesson", { id: currentId }));
   const dg = root.querySelector("#daily");
   if (dg) dg.addEventListener("click", () => ctx.show("lesson", { daily: true }));
+  const ws = root.querySelector("#workshop");
+  if (ws) ws.addEventListener("click", () => ctx.show("workshop"));
   const rv = root.querySelector("#review");
   if (rv) rv.addEventListener("click", () => ctx.show("lesson", { review: true }));
   root.querySelectorAll("[data-lesson]").forEach((b) => b.addEventListener("click", async () => {

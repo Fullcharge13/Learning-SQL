@@ -5,6 +5,7 @@ import { BADGES } from "../data/badges.js";
 import { cleanSeenUpdates } from "./newcontent.js";
 import { newDaily, cleanDaily } from "./daily.js";
 import { cleanStall } from "./stall/state.js";
+import { cleanWorkshop } from "./workshop/state.js";
 
 export const SAVE_KEY = "dueogi-sql-save";
 export const SAVE_VER = 1;
@@ -34,6 +35,7 @@ export function newSave() {
     daily: newDaily(), // v0.9 매일 도전 { date, picks, done, streak, best, last_done_date }. saveVer 그대로, 없으면 기본값
     stall: null,       // v0.3 두억이의 가게. 없으면 null(처음 열 때 만듦), 있으면 cleanStall로 정리. saveVer 그대로
     tutorial: null,    // v0.3.3 첫 사용 튜토리얼 null(아직)|"done"|"skipped". saveVer 그대로, 없거나 이상하면 migrate의 기록 규칙
+    workshop: null,    // v0.5 분석 보고서 공방 { v, open, done, seen }. 없으면 null, 있으면 cleanWorkshop으로 정리. saveVer 그대로
   };
 }
 
@@ -101,6 +103,7 @@ function clampRanges(s) {
   s.seen_updates = cleanSeenUpdates(s.seen_updates);
   s.daily = cleanDaily(s.daily);
   s.stall = isPlainObject(s.stall) ? cleanStall(s.stall) : null;
+  s.workshop = cleanWorkshop(s.workshop);
   return s;
 }
 

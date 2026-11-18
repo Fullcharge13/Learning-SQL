@@ -8,6 +8,7 @@
 //   sql.js 코드 자체는 worker.js(게임 파일) 안에 묶여 있다.
 // - 장 파일(lessons/chN-<지문8자>.json, v0.3 작업 1): 설치 때 모두 미리 받음(하나가 실패해도 설치는 계속, 처음 열 때 받음).
 //   이름에 내용 지문이 있어 바뀌지 않으므로 저장본 먼저. 게임 저장본에 함께 들어 있어 새 판 활성화 때 함께 지워진다.
+// - 보고서 파일(reports-<지문8자>.json, v0.5 분석 보고서 공방): 장 파일과 똑같이 설치 때 미리 받고 저장본 먼저.
 // - GET이 아닌 요청, 다른 주소의 요청은 건드리지 않는다.
 // - 게임 저장본 이름에 판 번호와 내용 지문이 들어 있어, 새 판을 올리면 활성화 때 옛 저장본을 지운다.
 //   지우는 것은 dueogi- 로 시작하는 저장본뿐이다(같은 주소의 리아 ria- 저장본은 건드리지 않는다).
@@ -35,17 +36,19 @@ async function goodWasm(res) {
 }
 const CHAPTER_FILES = __DUEOGI_CHAPTER_FILES__;
 const CHAPTER_RE = /\/lessons\/ch[1-9]\d*-[0-9a-f]{8}\.json$/;
+const REPORT_FILES = __DUEOGI_REPORT_FILES__;
+const REPORT_RE = /\/reports-[0-9a-f]{8}\.json$/;
 const NETWORK_TIMEOUT_MS = 4000; // 게임 파일: 이보다 느리면 저장본을 먼저 보여 줌
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const game = await caches.open(GAME_CACHE);
     await game.addAll(GAME_FILES.map((f) => new Request(f, { cache: "reload" })));
-    await Promise.all(CHAPTER_FILES.map(async (f) => {
+    await Promise.all([...CHAPTER_FILES, ...REPORT_FILES].map(async (f) => {
       try {
         if (await game.match(f)) return;
         const res = await fetch(new Request(f, { cache: "reload" }));
         if (res.ok) await game.put(f, res);
-      } catch (_) { /* 이 장은 처음 열 때 받는다 */ }
+      } catch (_) { /* 이 장(보고서)은 처음 열 때 받는다 */ }
     }));
     // 실행기: 이미 있으면 그대로(판이 같으면 같은 파일), 없으면 받아 둔다. 실패해도 설치는 끝낸다
     try {
@@ -70,7 +73,7 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-// 장 파일: 저장본 먼저 → 없으면 받아서 저장(이름이 내용 지문이라 바뀌지 않음)
+// 장 파일·보고서 파일: 저장본 먼저 → 없으면 받아서 저장(이름이 내용 지문이라 바뀌지 않음)
 async function chapterFirst(request) {
   const cache = await caches.open(GAME_CACHE);
   const hit = await cache.match(request, { ignoreSearch: true });
@@ -129,7 +132,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (CHAPTER_RE.test(url.pathname)) {
+  if (CHAPTER_RE.test(url.pathname) || REPORT_RE.test(url.pathname)) {
     event.respondWith(chapterFirst(req));
     return;
   }

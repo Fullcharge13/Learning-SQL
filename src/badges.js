@@ -2,9 +2,18 @@
 // 장 묶음 배지: 그 묶음 마지막 장의 장 평가(N-5)를 통과(완료)하면 얻는다. 앞 장을 건너뛸 수 없으니 마지막 평가 하나로 본다.
 import { BADGES } from "../data/badges.js";
 import { isAdvancedId } from "./advanced.js";
+import { REPORT_ID_RE, hasReportIndex, reportEntry } from "./workshop/reportindex.js";
 
 const done = (s, id) => (s.completed_lessons || []).includes(id);
 const stat = (s, k) => (s.stats && s.stats[k]) || 0;
+// 분석 보고서 공방(v0.5): 완성한 보고서 수(save.workshop.done). 보고서 수는 data/reports.js의 5편(이 파일은 보고서 글을 부르지 않음).
+// 셀 때는 색인에 있는 보고서만(색인이 없으면 R1~R{REPORT_TOTAL}만): 손으로 고친 저장의 R6~R8로 「보고서 장인」을 받지 않게(최종 검토 사소 4)
+export const REPORT_TOTAL = 5;
+const realReport = (id) => (hasReportIndex() ? !!reportEntry(id) : REPORT_ID_RE.test(id) && Number(id.slice(1)) <= REPORT_TOTAL);
+const reportsDone = (s) => {
+  const d = s.workshop && typeof s.workshop === "object" && s.workshop.done && typeof s.workshop.done === "object" ? s.workshop.done : {};
+  return Object.keys(d).filter(realReport).length;
+};
 
 // ctx = { hour, lessonDone, advancedIds }: 밤 공부는 이번 검사에서 레슨을 끝냈고 22시~새벽 3시 59분일 때만.
 // 「깊이 파는 사람」(advancedAll)은 지금 과정에 있는 심화 전부(레슨 목록의 심화 id = ctx.advancedIds)를 끝냈을 때.
@@ -26,6 +35,8 @@ export const RULES = {
   night_owl: (s, ctx) => ctx.lessonDone === true && typeof ctx.hour === "number" && (ctx.hour >= 22 || ctx.hour < 4),
   advanced1: (s) => (s.completed_lessons || []).some(isAdvancedId),
   advancedAll: (s, ctx) => Array.isArray(ctx.advancedIds) && ctx.advancedIds.length > 0 && ctx.advancedIds.every((id) => done(s, id)),
+  first_report: (s) => reportsDone(s) >= 1,
+  report_master: (s) => reportsDone(s) >= REPORT_TOTAL,
 };
 
 export function checkBadges(save, ctx = {}) {

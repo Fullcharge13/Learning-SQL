@@ -21,11 +21,11 @@ function mkSave(over = {}) {
 }
 const stats = (o) => ({ lessons: 0, perfect: 0, hintfree: 0, fixed: 0, review_items: 0, ...o });
 
-test("BADGES table: 16 ids (첫 조회 + 장 묶음 4 + 리아에서 그대로 11) with Korean name/desc", () => {
-  assert.equal(BADGES.length, 16);
+test("BADGES table: 18 ids (첫 조회 + 장 묶음 4 + 리아에서 그대로 11 + 공방 2) with Korean name/desc", () => {
+  assert.equal(BADGES.length, 18);
   assert.deepEqual(BADGES.map((b) => b.id), ["first_query", "book_reader", "count_dokkaebi", "join_master", "analyst",
     "streak7", "streak30", "streak100", "fixer", "hintfree10", "perfectionist", "reviewer", "collector", "night_owl",
-    "advanced1", "advancedAll"]);
+    "advanced1", "advancedAll", "first_report", "report_master"]);
   for (const b of BADGES) {
     assert.match(b.name, /[가-힣]/);
     assert.match(b.desc, /[가-힣]/);

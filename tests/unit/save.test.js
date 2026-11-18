@@ -32,6 +32,7 @@ const LEDGER_SHAPE = {
   daily: { date: null, picks: [], done: [], streak: 0, best: 0, last_done_date: null }, // v0.9 매일 도전(saveVer 그대로)
   stall: null, // v0.3 두억이의 가게(없으면 null, 처음 열 때 만듦)
   tutorial: null, // v0.3.3 첫 사용 튜토리얼 null(아직)|"done"|"skipped"
+  workshop: null, // v0.5 분석 보고서 공방 { v, open, done, seen } | null
 };
 
 test("constants", () => {

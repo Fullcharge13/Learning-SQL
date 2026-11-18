@@ -222,6 +222,10 @@ button { cursor: pointer; }
 .tab-dot { position: absolute; top: -2px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--coral-ink); box-shadow: 0 0 0 2px var(--card); }
 .tab-lock { position: absolute; bottom: -3px; right: -8px; width: 15px; height: 15px; border-radius: 50%; background: var(--card); display: grid; place-items: center; color: var(--ink-2); }
 .tab-lock svg { width: 12px; height: 12px; }
+/* 분석 보고서 공방(v0.5): 흰 글자를 얹는 점·번호, 종이 그림자 */
+[data-theme="dark"] .ws-dot { background: var(--coral-fill); }
+[data-theme="dark"] .report-paper { box-shadow: 4px 4px 0 rgba(0, 0, 0, .3); }
+[data-theme="dark"] .rp-opt.wrong { color: var(--coral-ink); }
 .tab.locked { color: #636B7A; cursor: default; }
 .tab.locked .tab-ic > svg { opacity: .5; }
 
@@ -1011,6 +1015,79 @@ input[type="text"]:focus { border-color: var(--teal-ink); outline: 3px solid var
 @media (prefers-reduced-motion: reduce) {
   .tut-card { animation: none !important; transition: none !important; }
 }
+
+/* ---------- 분석 보고서 공방 (v0.5 작업 3) ---------- */
+/* 홈 카드(매일 도전 아래) */
+.workshop-card { display: flex; align-items: center; gap: 12px; background: var(--sun-soft); border-color: var(--sun-deep); }
+.ws-card-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sun-ink); background: var(--card); flex: none; }
+.ws-card-text { flex: 1; min-width: 0; }
+.ws-card-text h2 { margin: 0 0 2px; font-size: 1.12rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ws-card-text p { margin: 0; font-size: .92rem; color: var(--ink-2); }
+.workshop-card .ws-go { flex: none; min-height: 48px; padding: 10px 14px; }
+.workshop-card.locked { background: var(--paper-2); border-style: dashed; border-color: var(--line); padding: 12px 16px; }
+.workshop-card.locked .ws-card-ic { color: var(--ink-2); }
+.workshop-card.locked h2 { font-size: 1rem; }
+@media (max-width: 380px) {
+  .workshop-card:not(.locked) { flex-wrap: wrap; }
+  .workshop-card .ws-go { flex-basis: 100%; }
+}
+.ws-dot { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 800; line-height: 1; padding: 4px 8px; border-radius: 999px; background: var(--coral-ink); color: #fff; }
+/* 공방·보고서 화면(위 줄은 가게와 같은 틀 .stall-top) */
+.ws-count { font-weight: 800; font-size: .9rem; white-space: nowrap; background: var(--teal-soft); color: var(--teal-deep); border-radius: 10px; padding: 3px 8px; }
+.ws-count:empty { display: none; }
+.ws-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(var(--sab) + 32px); }
+.ws-body > .panel { margin: 0; }
+.ws-list h2, .ws-shelf h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.ws-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ws-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); }
+.ws-item.open, .ws-item.doing { border-color: var(--teal); }
+.ws-item.locked { border-style: dashed; background: var(--paper-2); }
+.ws-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--card); color: var(--teal-ink); }
+.ws-item.locked .ws-ic { color: var(--ink-2); }
+.ws-item.done .ws-ic { background: var(--teal-soft); }
+.ws-main { flex: 1; min-width: 0; }
+.ws-main h3 { margin: 0; font-size: 1.02rem; }
+.ws-main p { margin: 0; font-size: .86rem; color: var(--ink-2); }
+.ws-item .ws-open { flex: none; min-width: 72px; }
+/* 보고서 종이 */
+.report-paper { background: var(--card); border: 2px solid var(--line); border-radius: 6px 20px 20px 6px; border-left: 6px solid var(--teal); padding: 16px; box-shadow: 4px 4px 0 rgba(34, 48, 74, .08); }
+.rp-client { margin: 0 0 6px; font-weight: 800; font-size: .9rem; color: var(--teal-ink); }
+.rp-intro { margin: 0 0 4px; font-size: .95rem; }
+/* 스크롤로 불러온 절·조립 칸이 위 고정 줄(.stall-top)에 가리지 않게 */
+.rp-sec, .rp-work, .rp-conclude { scroll-margin-top: calc(var(--sat) + 72px); }
+.rp-sec { border-top: 2px dashed var(--line); margin-top: 14px; padding-top: 12px; }
+.rp-sec h2 { display: flex; gap: 8px; align-items: flex-start; font-size: 1rem; line-height: 1.45; margin: 0 0 4px; }
+.rp-no { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font-size: .85rem; }
+.rp-kind { margin: 0 0 8px 34px; font-size: .8rem; color: var(--ink-2); font-weight: 700; }
+.rp-say { margin: 10px 0 6px; font-size: .92rem; color: var(--ink-2); }
+.rp-conc { display: flex; gap: 6px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--teal-soft); color: var(--teal-deep); font-weight: 800; font-size: .95rem; }
+.rp-conc .ic { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.rp-finale { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--sun-soft); color: var(--ink); font-size: .95rem; }
+.rp-sign { display: block; margin-top: 6px; text-align: right; font-weight: 800; color: var(--sun-ink); font-size: .88rem; }
+.rp-left { margin: 0; text-align: center; }
+.rp-work:empty { display: none; }
+.rp-build .item.build { margin: 0; }
+.rp-conclude h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.rp-opts { display: flex; flex-direction: column; gap: 10px; }
+.rp-opt.wrong { border-color: var(--coral-ink); background: var(--coral-soft); box-shadow: none; color: var(--coral-ink); }
+.rp-feedback:empty { display: none; }
+.rp-feedback { margin-top: 12px; }
+.report-done .rp-finale { margin-top: 8px; }
+.rp-xp, .rp-badge { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-weight: 800; }
+.rp-xp { color: var(--teal-ink); }
+.rp-badge { color: var(--sun-ink); }
+/* 막대그래프(길이는 data-lay-pct → width %) */
+.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: .9rem; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.bar-track { height: 18px; border-radius: 6px; background: var(--paper-2); border: 1.5px solid var(--line); overflow: hidden; }
+.bar-fill { display: block; height: 100%; width: 0; background: var(--teal); border-radius: 4px; }
+.bar-val { font-family: var(--mono); font-weight: 800; font-size: .88rem; min-width: 2.5em; text-align: right; }
+.bar-val.null, .big-val.null { color: var(--ink-2); font-weight: 400; }
+/* 큰 숫자 */
+.big-num { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 4px 0; padding: 12px; border-radius: 14px; background: var(--paper-2); }
+.big-val { font-family: var(--mono); font-size: 2.6rem; font-weight: 900; line-height: 1.1; color: var(--teal-ink); }
+.big-col { font-family: var(--mono); font-size: .95rem; color: var(--ink-2); }
 
 /* ================= v0.3.4 밤의 장터 (어둡게) =================
    리아와 파이썬 v0.19.0 「밤의 연구 노트」를 옮김. 밝게(:root)는 그대로이고, 같은 이름표를 :root[data-theme="dark"]에서 다시 정의한다.

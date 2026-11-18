@@ -7,7 +7,7 @@
    - first html ≤ 650KB: dist/index.html 한 장, 바깥 <script src>·<link rel="stylesheet"> 없음, 압축 전 650KB 이하
    - wasm present: dist/sql-wasm.wasm이 node_modules/sql.js/dist의 것과 같은 바이트. worker.js는 sql.js를 묶어 넣은
      한 파일(실행 중 글자를 코드로 바꾸지 않음: new Function·eval·importScripts 없음 → 엄격한 CSP에서도 돎)
-   - version v0.4 shown: index.html·sw.js에 판 표시, 첫 화면 .ver에도(브라우저 시험)
+   - version v0.5 shown: index.html·sw.js에 판 표시, 첫 화면 .ver에도(브라우저 시험)
    - no pyodide/codemirror strings: 배포 파일 어디에도 리아 시절 이름이 없음
    - sw deletes only dueogi- caches: sw.js의 지우기 조건 검사 + sw.js를 Node에서 돌려 activate가 ria- 저장본을 남기는지
    - manifest·아이콘, licenses.txt(sql.js MIT 전문, SQLite 퍼블릭 도메인 문구), 빌드 폴더 청소, node 없음 안내
@@ -102,7 +102,7 @@ def _dist_text_files(folder=DIST):
 # ---------------------------------------------------------------- 정적 검사
 
 def test_html_static():
-    """first html ≤ 650KB, version v0.4 shown (글자), 바깥 파일 없음"""
+    """first html ≤ 650KB, version v0.5 shown (글자), 바깥 파일 없음"""
     out = _build()
     html = _read(os.path.join(DIST, "index.html"))
     raw = len(html.encode("utf-8"))
@@ -112,9 +112,9 @@ def test_html_static():
     assert raw <= MAX_RAW, "first html too big: %d bytes > %d" % (raw, MAX_RAW)
     assert not re.search(r"<script\b[^>]*\ssrc\s*=", html, re.I), "external <script src> in index.html"
     assert 'rel="stylesheet"' not in html, "CSS must be inlined"
-    assert APP_VERSION == "v0.4", APP_VERSION
-    assert '<meta name="dueogi-version" content="v0.4">' in html
-    assert 'window.DUEOGI_VERSION = "v0.4";' in html
+    assert APP_VERSION == "v0.5", APP_VERSION
+    assert '<meta name="dueogi-version" content="v0.5">' in html
+    assert 'window.DUEOGI_VERSION = "v0.5";' in html
     assert "<title>두억이와 SQL!</title>" in html, re.search(r"<title>.*?</title>", html).group(0)
     assert "/node_modules/" not in html
     assert '<link rel="manifest" href="manifest.webmanifest">' in html
@@ -314,8 +314,8 @@ def test_sw_static():
     _build()
     sw = _read(os.path.join(DIST, "sw.js"))
     assert "__DUEOGI_" not in sw and "__DUEOGI_" not in sw, "placeholders left in sw.js"
-    assert 'const VERSION = "v0.4";' in sw
-    assert re.search(r'const GAME_CACHE = "dueogi-game-v0\.4-[0-9a-f]{10}";', sw), sw[:600]
+    assert 'const VERSION = "v0.5";' in sw
+    assert re.search(r'const GAME_CACHE = "dueogi-game-v0\.5-[0-9a-f]{10}";', sw), sw[:600]
     assert 'const ENGINE_CACHE = "%s";' % ENGINE_CACHE in sw and ENGINE_CACHE == "dueogi-engine-1.15.2", ENGINE_CACHE
     engine = json.loads(re.search(r"const ENGINE_FILES = (\[[^\]]*\]);", sw).group(1))
     assert engine == ["sql-wasm.wasm"], engine
@@ -1074,6 +1074,142 @@ def test_sw_chapter_files():
     assert len(files) == 17, files
     for f in files:
         assert '"lessons/%s"' % f in sw, "sw.js must precache " + f
+
+
+# ---------------------------------------------------------------- 분석 보고서 공방(v0.5 작업 1, 설계 W9)
+
+REPORTS_FILE = re.compile(r"^reports-([0-9a-f]{8})\.json$")
+
+DUMP_REPORTS = r"""
+const [dataUrl, libUrl] = process.argv.slice(1);
+const { REPORTS } = await import(dataUrl);
+const { stripReports } = await import(libUrl);
+const texts = [];
+for (const r of REPORTS) {
+  texts.push(r.intro, r.finale);
+  for (const s of r.sections) texts.push(s.goal, s.say, s.conclude.q, s.conclude.why, ...s.build.hints);
+}
+process.stdout.write(JSON.stringify({ stripped: stripReports(REPORTS), texts, checks: REPORTS.flatMap((r) => r.sections.map((s) => typeof s.check)) }));
+"""
+
+
+def _source_reports():
+    r = subprocess.run(["node", "--input-type=module", "-e", DUMP_REPORTS,
+                        "file://" + os.path.join(ROOT, "data", "reports.js"), "file://" + os.path.join(ROOT, "src", "reportdata.js")],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def _reports_file(folder):
+    found = sorted(f for f in os.listdir(folder) if REPORTS_FILE.match(f))
+    assert len(found) == 1, "exactly one reports-<hash>.json expected in %s: %r" % (folder, found)
+    return found[0]
+
+
+def test_split_reports():
+    """보고서는 따로 받는 파일 reports-<지문>.json(check 함수 빠짐). 첫 HTML에는 파일 이름만, 보고서 글은 없음"""
+    out = _build()
+    name = _reports_file(DIST)
+    with open(os.path.join(DIST, name), "rb") as f:
+        data = f.read()
+    assert hashlib.sha256(data).hexdigest()[:8] == REPORTS_FILE.match(name).group(1), "file name hash must come from content"
+    src = _source_reports()
+    assert all(t == "function" for t in src["checks"]) and len(src["checks"]) >= 15, src["checks"]
+    got = json.loads(data)
+    assert got == src["stripped"], "reports file differs from data/reports.js without check"
+    assert [r["id"] for r in got] == ["R1", "R2", "R3", "R4", "R5"]
+    assert '"check"' not in data.decode("utf-8"), "check(rows) must not be in the reports file"
+    html = _read(os.path.join(DIST, "index.html"))
+    m = re.search(r'window\.DUEOGI_REPORTS_FILE = ("[^"]+");', html)
+    assert m and json.loads(m.group(1)) == name, "index.html must name the reports file"
+    leaked = [t for t in src["texts"] if len(t) >= 12 and t in html]
+    assert not leaked, "report text found in index.html: %r" % leaked[:3]
+    # 색인(홈 카드·공방 목록·열림 판정): 짧은 칸만, 절 글은 없음
+    mi = re.search(r"window\.DUEOGI_REPORT_INDEX = (\[.*?\]);\n", html)
+    assert mi, "index.html must carry the report index"
+    idx = json.loads(mi.group(1))
+    assert idx == [{"id": r["id"], "need": r["need"], "steps": len(r["sections"]), "title": r["title"], "client": r["client"],
+                    "shop": r["shop"]} for r in src["stripped"]], idx
+    assert name in out and "reports" in out, out
+    print("    %s %.1f KB" % (name, len(data) / 1024))
+
+
+def test_sw_report_files():
+    """서비스 작업자: 설치 때 보고서 파일을 미리 받고, 그 주소는 저장본 먼저(이름에 지문이 있어 바뀌지 않음)"""
+    _build()
+    sw = _read(os.path.join(DIST, "sw.js"))
+    name = _reports_file(DIST)
+    files = json.loads(re.search(r"const REPORT_FILES = (\[[^\]]*\]);", sw).group(1))
+    assert files == [name], files
+    r = subprocess.run(["node", "--input-type=module", "-e", SW_REPORTS, os.path.join(DIST, "sw.js"), name],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    got = json.loads(r.stdout)
+    print("    sw: installed %s, fetched on install %d, served from cache %s" % (got["cached"], got["installFetches"], got["fromCache"]))
+    assert name in got["cached"], got
+    assert got["fromCache"] is True and got["fetchesAfter"] == got["installFetches"], got
+
+
+SW_REPORTS = r"""
+const [swPath, name] = process.argv.slice(1);
+const fs = await import("node:fs"); const vm = await import("node:vm");
+const store = new Map();
+const key = (r) => (typeof r === "string" ? r : new URL(r.url).pathname.split("/").pop());
+const caches = {
+  keys: async () => [...store.keys()],
+  delete: async (k) => store.delete(k),
+  open: async (k) => { if (!store.has(k)) store.set(k, new Map()); const m = store.get(k);
+    return { match: async (r) => m.get(key(r)), put: async (r, res) => { m.set(key(r), res); },
+             addAll: async () => {}, keys: async () => [...m.keys()] }; },
+};
+let fetches = 0;
+const listeners = {};
+const self = { addEventListener: (t, f) => { listeners[t] = f; }, location: { origin: "https://fullcharge13.github.io" },
+  clients: { claim: async () => {} }, skipWaiting: async () => {} };
+const base = "https://fullcharge13.github.io/Learning-SQL/";
+vm.runInNewContext(fs.readFileSync(swPath, "utf8"), { self, caches, URL,
+  Request: class { constructor(u) { this.url = new URL(u, base).href; } },
+  Response, fetch: async () => { fetches++; const r = new Response("[]", { status: 200 }); Object.defineProperty(r, "type", { value: "basic" }); return r; },
+  setTimeout, clearTimeout, console });
+let p = null;
+listeners.install({ waitUntil: (x) => { p = x; } });
+await p;
+const game = [...store.keys()].find((k) => k.startsWith("dueogi-game-"));
+const cached = game ? [...store.get(game).keys()] : [];
+const installFetches = fetches;
+let resp = null;
+listeners.fetch({ request: { method: "GET", mode: "cors", url: base + name }, respondWith: (x) => { resp = x; } });
+const r = resp ? await resp : null;
+process.stdout.write(JSON.stringify({ cached, installFetches, fetchesAfter: fetches, fromCache: !!r && fetches === installFetches }));
+"""
+
+
+def test_offline_reports():
+    """온라인으로 한 번 연 뒤 오프라인 → 보고서 파일을 저장본에서 받음. 설정의 오프라인 준비 목록에도 보고서 파일이 있음"""
+    folder = _split()
+    b = _Browser(folder)
+    try:
+        pg = b.page
+        pg.goto(b.url)
+        b.home()
+        b.wait_controlled()
+        name = pg.evaluate("() => window.DUEOGI_REPORTS_FILE")
+        assert name and REPORTS_FILE.match(name), name
+        assert name in pg.evaluate("() => window.__dueogi.ctx.chapterFiles"), "offline readiness must include the reports file"
+        assert b.wait_cached("dueogi-game-", name), "reports file not precached"
+        b.context.set_offline(True)
+        pg.reload()
+        b.home()
+        got = pg.evaluate("async () => (await window.__dueogi.ctx.loadReports()).map((r) => [r.id, r.sections.length])")
+        print("    offline reports: %s" % got)
+        assert [g[0] for g in got] == ["R1", "R2", "R3", "R4", "R5"], got
+        pg.evaluate("() => window.__dueogi.ctx.show('settings')")
+        pg.wait_for_selector("#offline.ready", timeout=10_000)
+        b.context.set_offline(False)
+        assert not [e for e in b.errors if e.startswith("pageerror")], b.errors
+    finally:
+        b.close()
 
 
 def _wait_chapters_cached(b, files, timeout=30):

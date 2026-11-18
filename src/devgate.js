@@ -3,6 +3,7 @@
 //   (src/devmode.js가 읽고 쓸 때 붙이고, 학습 기록에 쓸 때는 뺀다).
 // - 잠금 판정은 isDev(save)만 본다: 본 과정 레슨 순서(curriculum.lessonStateOf), 심화(advanced.advancedState),
 //   매일 도전(daily: gateCompleted), 가게 입구·칸·카드·의뢰 장 기다림(stall/state.stallPassedFor).
+//   분석 보고서 공방(v0.5, workshop/state.reportOpen): isDev면 보고서 다섯 편이 모두 열림.
 // - 열어 주기만 한다. 저장의 completed_lessons·배지·과정 완주는 실제로 한 것으로만 정해진다.
 
 export const DEV_MARK = "dev_mode";

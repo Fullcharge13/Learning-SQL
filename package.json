@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.js\"",
-    "test:stall": "node tests/stall_requests.js"
+    "test:stall": "node tests/stall_requests.js",
+    "test:reports": "node tests/reports.js"
   },
   "dependencies": {
     "sql.js": "1.15.2"

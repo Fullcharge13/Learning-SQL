@@ -352,7 +352,7 @@ function subqueryForms(up) {
  * @param o.stats     (선택) 객체를 주면 틀 수를 채움: { templates, seeds(문제가 된 씨앗 수), retried(다시 만든 씨앗 수) }
  * @returns Issue[] = [{ where, rule, msg }]
  */
-export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, stats = null } = {}) {
+export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, stats = null, builds = null, phraseCards = false } = {}) {
   const issues = [];
   const add = (where, rule, msg) => issues.push({ where, rule, msg });
   const conceptMap = new Map((Array.isArray(concepts) ? concepts : []).filter((c) => c && c.id).map((c) => [c.id, c]));
@@ -438,6 +438,14 @@ export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, s
     if (r.timeout) add(where, rule, `실행 시간 초과(${TIMEOUT_MS}ms): ${oneLine(sql)}`);
     else if (r.ms > SLOW_MS) add(where, rule, `실행이 느림(${Math.round(r.ms)}ms > ${SLOW_MS}ms, 휴대폰에서는 더 느림): ${oneLine(sql)}`);
   };
+
+  // ---- 조립 문제만 보기(v0.5 분석 보고서 공방, checkBuildItems) ----
+  if (builds) {
+    for (const { item, where } of builds) {
+      try { checkBuild(item, where); } catch (e) { add(where, "shape", `형식이 잘못되어 점검을 마치지 못함(${e && e.name}: ${e && e.message})`); }
+    }
+    return issues;
+  }
 
   // ---- 장 머리 ----
   const head = mod && mod.CHAPTER;
@@ -782,9 +790,10 @@ export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, s
       // 주석 카드(「-- 설명」, 1장 심화)는 조각 하나로 센다
       const pieces = (({ tokens, comments }) => tokens.length + comments.length)(sqlWords(c));
       if (chapter <= SINGLE_TOKEN_UPTO) {
-        if (!inAdvanced && pieces !== 1) add(w, "bank-size", `${SINGLE_TOKEN_UPTO}장까지는 카드 하나에 낱말 하나: ${JSON.stringify(c)}`);
+        const phrase = inAdvanced || phraseCards;   // 보고서(v0.5)도 심화처럼 R51 구절 카드
+        if (!phrase && pieces !== 1) add(w, "bank-size", `${SINGLE_TOKEN_UPTO}장까지는 카드 하나에 낱말 하나: ${JSON.stringify(c)}`);
         // 판정 R51: 심화는 구절 카드 1~3토큰까지(폭 30칸은 위에서 봄)
-        if (inAdvanced && (pieces < 1 || pieces > ADV_PHRASE_TOKENS)) add(w, "bank-size", `${SINGLE_TOKEN_UPTO}장까지 심화 카드는 1~${ADV_PHRASE_TOKENS}토큰 구절(판정 R51): ${JSON.stringify(c)}`);
+        if (phrase && (pieces < 1 || pieces > ADV_PHRASE_TOKENS)) add(w, "bank-size", `${SINGLE_TOKEN_UPTO}장까지 심화 카드는 1~${ADV_PHRASE_TOKENS}토큰 구절(판정 R51): ${JSON.stringify(c)}`);
       }
     }
     // 화면의 카드 더미(문제 id가 씨앗)에서 정답 카드가 정답 순서 그대로 놓이면 보기만 해도 풀림
@@ -1021,6 +1030,18 @@ export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, s
     const eid = exam && exam.id ? exam.id : `${chapter}-${LESSONS_PER_CHAPTER}`;
     if (lack.length) add(`${eid} items`, "exam-coverage", `장 평가에 빠진 개념: ${lack.join(", ")}`);
   }
+}
+
+/**
+ * 조립(build) 문제들만 레슨 점검기의 build 규칙으로 본다(v0.5 분석 보고서 공방, tests/reports.js).
+ * answer-runs·drop-one·swap-extra(여러 저장 순서 포함)·bank-size·stable-order·grammar(1~chapter장 낱말)·readonly·engine-guard.
+ * 심화 전용 낱말(ADVANCED_GRAMMAR)은 쓰지 못한다.
+ * @param builds  [{ item: { type: "build", id, q, cards, extra, tables, hints, need?, allowEmpty? }, where }]
+ * @param phraseCards  1~5장에서도 판정 R51 구절 카드(1~3토큰)를 받는다(심화 1~5장과 같음)
+ * @returns Issue[]
+ */
+export function checkBuildItems(builds, chapter, engine, { phraseCards = false } = {}) {
+  return checkChapter(null, chapter, engine, { builds: Array.isArray(builds) ? builds : [], phraseCards });
 }
 
 /** 레슨 목록의 문제 수(명령줄 출력용). 기본은 본 과정(LESSONS), 심화는 countItems(mod.ADVANCED) */

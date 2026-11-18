@@ -12,6 +12,7 @@
 결과물 (out 폴더):
   index.html              CSS·앱·레슨 목록이 들어간 한 장. 외부 <script src> 없음
   lessons/chN-<지문>.json  장 하나의 레슨 전체(v0.3 작업 1). 지문 = 파일 내용 sha256 앞 8자
+  reports-<지문>.json      분석 보고서 공방의 보고서 전체(v0.5, data/reports.js에서 절의 check 함수를 뺀 것)
                           장 파일에 ADVANCED(심화 레슨, v0.7)가 있으면 함께 넣고, 목록에는 그 stub을 장의 advanced 칸에
                           매일 도전 틀 TEMPLATES(v0.9)도 있으면 함께 넣고, 목록에는 장의 templates 칸에 id·개념만
   manifest.webmanifest    홈 화면 앱 설명
@@ -25,6 +26,8 @@
 - src/app.js → esbuild로 묶고 줄임(IIFE). src/lessondev.js(개발판의 data/lessons import)는 빈 모듈로 바꿔 끼워
   레슨 내용이 index.html에 들어가지 않는다. 대신 레슨 목록(window.DUEOGI_LESSON_INDEX)과 장 파일 이름표
   (window.DUEOGI_CHAPTER_FILES)를 넣고, 앱은 레슨을 열 때 장 파일을 받는다. sw.js는 설치 때 장 파일을 모두 미리 받는다.
+- 보고서(v0.5)도 같다: src/reportdev.js(개발판의 data/reports.js import)를 빈 모듈로 바꾸고, 파일 이름만
+  window.DUEOGI_REPORTS_FILE로 넣는다. sw.js는 REPORT_FILES를 설치 때 미리 받고 저장본 먼저로 준다.
 - 장터 데이터 data/market.sql은 앱 묶음에 글자로 들어간다(loader .sql=text). 작업자 src/worker.js는 따로 묶어
   worker.js로 둔다. sql.js(UMD)도 esbuild가 이 묶음 안에 넣는다(작업 16): 실행 중 글자를 받아 new Function으로 돌리지
   않으므로 엄격한 CSP(unsafe-eval 없음)와 하위 경로(/Learning-SQL/)·서비스 작업자 저장본에서 같은 파일 하나로 돈다.
@@ -54,10 +57,12 @@ const [esbuildPath, argsJson] = process.argv.slice(1);
 const esbuild = (await import(esbuildPath)).default;
 const a = JSON.parse(argsJson);
 const common = { bundle: true, minify: true, write: false, metafile: true, target: a.target, legalComments: "none", logLevel: "warning", charset: "utf8" };
-// 배포판에는 개발용 레슨 import(src/lessondev.js)를 빈 모듈로 (레슨 내용은 장 파일로 따로 나감)
+// 배포판에는 개발용 레슨·보고서 import(src/lessondev.js·src/reportdev.js)를 빈 모듈로 (내용은 따로 받는 파일로 나감)
+const STUBS = { lessondev: "export async function loadDevChapters() { return []; }",
+  reportdev: "export async function loadDevReports() { return { REPORTS: [] }; }" };
 const noDevLessons = { name: "dueogi-no-dev-lessons", setup(b) {
-  b.onResolve({ filter: /(^|\/)lessondev\.js$/ }, () => ({ path: "lessondev", namespace: "dueogi-stub" }));
-  b.onLoad({ filter: /.*/, namespace: "dueogi-stub" }, () => ({ contents: "export async function loadDevChapters() { return []; }", loader: "js" }));
+  b.onResolve({ filter: /(^|\/)(lessondev|reportdev)\.js$/ }, (args) => ({ path: args.path.match(/(lessondev|reportdev)\.js$/)[1], namespace: "dueogi-stub" }));
+  b.onLoad({ filter: /.*/, namespace: "dueogi-stub" }, (args) => ({ contents: STUBS[args.path], loader: "js" }));
 } };
 const app = await esbuild.build({ ...common, entryPoints: [a.app], format: "iife", plugins: [noDevLessons],
   loader: { ".sql": "text" }, define: { "import.meta.url": "location.href" } });
@@ -125,6 +130,32 @@ for (const m of mods) {
   for (const l of [...m.LESSONS, ...m.ADVANCED]) for (const it of l.items || []) if (it && it.task) tasks.push(it.task);
 }
 process.stdout.write(JSON.stringify({ index, files, contents, tasks }));
+"""
+
+
+# 보고서 나누기: data/reports.js → reports-<지문>.json (모양·이름은 src/reportdata.js가 정함, 내용 검사는 tests/reports.js)
+NODE_REPORTS = r"""
+const [dataUrl, libUrl] = process.argv.slice(1);
+const crypto = await import("node:crypto");
+const lib = await import(libUrl);
+const { REPORTS } = await import(dataUrl);
+if (!Array.isArray(REPORTS) || !REPORTS.length) throw new Error("data/reports.js: REPORTS must be a non-empty array");
+const seen = new Set();
+REPORTS.forEach((r, k) => {
+  if (!r || r.id !== `R${k + 1}`) throw new Error(`data/reports.js: report ${k + 1} must have id R${k + 1} (got ${r && r.id})`);
+  if (!Array.isArray(r.sections) || !r.sections.length) throw new Error(`data/reports.js: ${r.id} has no sections`);
+  for (const s of r.sections) {
+    const id = s && s.build && s.build.id;
+    if (!id || seen.has(id)) throw new Error(`data/reports.js: ${r.id} section build id ${id} missing or used twice`);
+    seen.add(id);
+  }
+});
+const text = JSON.stringify(lib.stripReports(REPORTS));
+const hash = crypto.createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex").slice(0, 8);
+const texts = REPORTS.flatMap((r) => [r.intro, r.finale, ...r.sections.flatMap((s) => [s.goal, s.say, s.conclude && s.conclude.why])]);
+// 색인(첫 HTML에 넣음): 홈 카드·공방 목록·열림 판정에 쓰는 짧은 칸만(src/workshop/state.js reportIndexOf와 같은 모양)
+const index = REPORTS.map((r) => ({ id: r.id, need: r.need, steps: r.sections.length, title: r.title, client: r.client, shop: r.shop }));
+process.stdout.write(JSON.stringify({ name: lib.reportsFileName(hash), text, index, texts: texts.filter((t) => typeof t === "string") }));
 """
 
 
@@ -236,6 +267,9 @@ def need_node():
         raise SystemExit("build: node_modules/esbuild is missing. Run `npm install` first.")
 
 
+REPORTS_FILE_RE = re.compile(r"^reports-[0-9a-f]{8}\.json$")   # src/reportdata.js REPORTS_FILE_RE와 같게
+
+
 def clean(out):
     for name in OWNED:
         p = os.path.join(out, name)
@@ -243,6 +277,9 @@ def clean(out):
             shutil.rmtree(p)
         elif os.path.exists(p):
             os.remove(p)
+    for name in os.listdir(out):
+        if REPORTS_FILE_RE.match(name):
+            os.remove(os.path.join(out, name))
 
 
 def bundle():
@@ -271,6 +308,24 @@ def split_lessons(lessons_dir):
     if not out["files"]:
         raise SystemExit("build: no chN.js lesson files in %s" % lessons_dir)
     return out
+
+
+def split_reports(reports_file=None):
+    """보고서 파일 나누기 결과: {name: reports-<지문>.json, text: JSON 글자, texts: 첫 HTML에 있으면 안 되는 글}"""
+    data = reports_file or os.path.join(ROOT, "data", "reports.js")
+    r = subprocess.run(["node", "--input-type=module", "-e", NODE_REPORTS, "file://" + data, "file://" + os.path.join(SRC, "reportdata.js")],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr)
+        raise SystemExit("build: could not read reports from %s" % data)
+    return json.loads(r.stdout)
+
+
+def check_no_report_text(html, texts):
+    """index.html에 보고서 글이 남지 않았는지 (보고서 파일로만 나가야 함)"""
+    leaked = [t for t in texts if t and len(t) >= 12 and t in html]
+    if leaked:
+        raise SystemExit("build: report text leaked into index.html (e.g. %r)" % leaked[0][:60])
 
 
 def check_no_lesson_text(html, tasks):
@@ -355,6 +410,8 @@ CONFIG = """<script>
 window.DUEOGI_VERSION = {version};
 window.DUEOGI_LESSON_INDEX = {lesson_index};
 window.DUEOGI_CHAPTER_FILES = {chapter_files};
+window.DUEOGI_REPORTS_FILE = {reports_file};
+window.DUEOGI_REPORT_INDEX = {report_index};
 (function () {{
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {{
     window.addEventListener("load", function () {{
@@ -412,6 +469,7 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
         app_src = f.read()
     version = app_version(app_src)
     split = split_lessons(lessons_dir or os.path.join(ROOT, "data", "lessons"))
+    reports = split_reports()
     b = bundle()
     with open(os.path.join(SRC, "index.html"), encoding="utf-8") as f:
         html = f.read()
@@ -422,7 +480,8 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
         version=version, build_meta=('\n<meta name="dueogi-build" content="%s">' % html_attr(build_id)) if build_id else ""), 1)
     if 'rel="manifest"' not in html:
         raise SystemExit("build: could not insert head links after <title>")
-    config = CONFIG.format(version=js_string(version), lesson_index=js_value(split["index"]), chapter_files=js_value(split["files"]))
+    config = CONFIG.format(version=js_string(version), lesson_index=js_value(split["index"]), chapter_files=js_value(split["files"]),
+                           reports_file=js_string(reports["name"]), report_index=js_value(reports["index"]))
     if "<!-- RIA:CONFIG -->" not in html:
         raise SystemExit("build: marker CONFIG not found in src/index.html")
     html = html.replace("<!-- RIA:CONFIG -->", config, 1)
@@ -431,6 +490,7 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
     check_output(html)
     check_worker(b["worker"])
     check_no_lesson_text(html, split["tasks"])
+    check_no_report_text(html, reports["texts"])
 
     os.makedirs(out, exist_ok=True)
     clean(out)
@@ -455,6 +515,11 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
             f.write(body)
         chapter_sizes.append((name, len(body)))
     chapter_files = [name for name, _ in chapter_sizes]
+    report_body = reports["text"].encode("utf-8")
+    if hashlib.sha256(report_body).hexdigest()[:8] != re.search(r"-([0-9a-f]{8})\.json$", reports["name"]).group(1):
+        raise SystemExit("build: reports file hash mismatch for " + reports["name"])
+    with open(os.path.join(out, reports["name"]), "wb") as f:
+        f.write(report_body)
 
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import icon  # noqa: E402  (Playwright가 필요해서 쓸 때만 불러옴)
@@ -477,7 +542,8 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
             .replace("__DUEOGI_SQLJS_VERSION__", sqljs_version())
             .replace("__DUEOGI_ENGINE_FILES__", json.dumps(ENGINE_FILES))
             .replace("__DUEOGI_ENGINE_BYTES__", str(os.path.getsize(os.path.join(out, "sql-wasm.wasm"))))
-            .replace("__DUEOGI_CHAPTER_FILES__", json.dumps(chapter_files)))
+            .replace("__DUEOGI_CHAPTER_FILES__", json.dumps(chapter_files))
+            .replace("__DUEOGI_REPORT_FILES__", json.dumps([reports["name"]])))
     if "__DUEOGI_" in sw:
         raise SystemExit("build: placeholder left in sw.js")
     with open(os.path.join(out, "sw.js"), "w", encoding="utf-8") as f:
@@ -493,6 +559,7 @@ def build(out, update_docs_icons=False, build_id="", lessons_dir=None):
     print("lessons: %d chapter files, %.1f KB total" % (len(chapter_sizes), sum(sz for _, sz in chapter_sizes) / 1024))
     for name, sz in chapter_sizes:
         print("  %s %.1f KB" % (name, sz / 1024))
+    print("reports: %s %.1f KB" % (reports["name"], len(report_body) / 1024))
     if raw > MAX_RAW:
         raise SystemExit("build: index.html is over %d KB" % (MAX_RAW // 1024))
 

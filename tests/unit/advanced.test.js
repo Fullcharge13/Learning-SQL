@@ -227,8 +227,8 @@ test("adv_review_queue: 심화 개념도 틀리면 복습 목록에 들어감", 
 });
 
 // ---- 배지 ----
-test("adv_badges_table: 배지 16개, 심화 배지 2개 이름", () => {
-  assert.equal(BADGES.length, 16);
+test("adv_badges_table: 배지 18개(v0.5 공방 2개 더함), 심화 배지 2개 이름", () => {
+  assert.equal(BADGES.length, 18);
   const b1 = BADGES.find((b) => b.id === "advanced1");
   const b2 = BADGES.find((b) => b.id === "advancedAll");
   assert.equal(b1.name, "심화 첫걸음");

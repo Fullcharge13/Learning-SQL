@@ -58,9 +58,12 @@ const daily = await imp("src/daily.js");
 const quests = await imp("src/quests.js");
 const adv = await imp("src/advanced.js");
 const stall = await imp("data/stall.js");
+const { REPORTS } = await imp("data/reports.js");
+const ws = await imp("src/workshop/state.js");
 console.log(JSON.stringify({ stall: { SLOTS: stall.SLOTS, CARDS: stall.CARDS, REQUESTS: stall.REQUESTS, UPGRADES: stall.UPGRADES, ITEMS: stall.ITEMS,
     consts: { START_MONEY: stall.START_MONEY, CRATE: stall.CRATE, STOCK_MAX: stall.STOCK_MAX, CART_FEE: stall.CART_FEE, SHELF: stall.SHELF,
-      REGULARS: stall.REGULARS, UNLOCK_CHAPTER: stall.UNLOCK_CHAPTER } }, chapters, CONCEPTS, QUESTS, BADGES, OUTFITS, SCHEMA,
+      REGULARS: stall.REGULARS, UNLOCK_CHAPTER: stall.UNLOCK_CHAPTER } },
+  workshop: { REPORTS, SECTION_XP: ws.SECTION_XP, REPORT_XP: ws.REPORT_XP }, chapters, CONCEPTS, QUESTS, BADGES, OUTFITS, SCHEMA,
   outfitKo: dueogi.OUTFIT_KO, faceKo: dueogi.FACE_KO, faces: dueogi.FACE_IDS,
   nums: { freezePrice: rules.FREEZE_PRICE, freezeMax: rules.FREEZE_MAX, milestones: rules.MILESTONES, dailyGoals: rules.DAILY_GOALS,
     dailyXp: daily.DAILY_XP, dailyYeopjeon: daily.DAILY_YEOPJEON, dailyBonusEvery: daily.DAILY_BONUS_EVERY,
@@ -211,6 +214,40 @@ def stall_section(d, w):
     w("")
 
 
+SHOW_KO = {"table": "표", "bars": "막대", "number": "큰 숫자"}
+
+
+def workshop_section(d, w):
+    """「분석 보고서 공방」 절(v0.5): data/reports.js의 보고서·절을 그대로 옮긴다"""
+    ws = d["workshop"]
+    reps = ws["REPORTS"]
+    first = min(r["need"] for r in reps)
+    w("## 분석 보고서 공방")
+    w("")
+    w(f"{first}장 평가를 통과하면 학습 길 맨 위(매일 도전 아래)에 「보고서 공방」 카드가 열려요(그 전에는 잠김 안내, 새 의뢰가 오면 「새 의뢰」 표시). "
+      "장터 가게 주인이 맡긴 분석 의뢰 하나가 보고서 한 편이에요. 절마다 카드로 SQL을 조립해 실행하면 결과가 보고서 종이에 표·막대그래프·큰 숫자로 들어가고, "
+      "결과를 읽어 「한 줄 결론」을 골라요. 틀린 결론을 고르면 「표를 다시 봐요」 안내 뒤 다시 골라요. 마지막 절을 채우면 의뢰인의 한마디와 함께 보고서가 완성되고 "
+      "「보고서 책장」에 꽂혀요. 책장에서 다시 열면 질의를 다시 돌려 같은 보고서를 보여 줘요(읽기만).")
+    w("")
+    w(f"- 보상: 절을 처음 채우면 XP {ws['SECTION_XP']}, 보고서를 완성하면 XP {ws['REPORT_XP']}. 엽전은 주지 않아요. 「정답 보기」로 채운 절은 XP가 없지만 보고서는 이어서 만들 수 있어요. "
+      "XP는 레슨처럼 하루 목표·퀘스트·연속 기록에 들어가요.")
+    w("- 배지 둘: 「첫 보고서」(한 편 완성), 「보고서 장인」(다섯 편 모두).")
+    w("- 절 도중에 나가도 놓은 카드가 남아요. 결론을 고를 차례였다면 그 자리에서 이어요. 보고서는 장 파일처럼 따로 받는 파일이고, 휴대폰에 미리 저장돼 오프라인에서도 열려요.")
+    w("- 그 장까지 배운 SQL만 써요. 매출(취소 주문을 뺀 금액)은 세 표를 잇고 묶어야 해서 카드 12장에 들지 않아, 보고서는 값·재고·손님·주문 건수로 분석해요.")
+    w("")
+    w(f"### 보고서 {len(reps)}편")
+    w("")
+    w("| 열리는 장 | 보고서 | 의뢰인 | 절(보여 주기) |")
+    w("|---|---|---|---|")
+    for r in reps:
+        secs = " → ".join(f"{cell(sec['goal'])} ({SHOW_KO.get(sec['show'], sec['show'])})" for sec in r["sections"])
+        w(f"| {r['need']}장 | {cell(r['title'])} | {cell(r['shop'])} {cell(r['client'])} | {secs} |")
+    w("")
+    w("보고서 내용은 `data/reports.js` 한 곳에 있고, `node tests/reports.js`가 절마다 정답 실행·카드 하나 빼기·헷갈림 바꿔 넣기·동점 차례·낱말 장·"
+      "막대/큰 숫자 모양·결론 정답이 실제 결과와 맞는지(절의 `check`)를 확인해요.")
+    w("")
+
+
 def build(d):
     version = read_const("src/app.js", r'export const VERSION = "([^"]+)"')
     sqljs = read_const("node_modules/sql.js/package.json", r'"version": "([^"]+)"')
@@ -286,12 +323,14 @@ def build(d):
       "채점(결과 표 비교), 장터 데이터 무늬, SQL 실행기, 대사, 그림 |")
     w(f"| `node tests/content.js --full {n_ch}` | 레슨 {n_lessons}개 전체 점검: 카드 조립 정답이 실행되고, 카드 하나를 빼거나 헷갈림 카드로 "
       "바꾸면 오답이 되는지, 카드 12장 이하, 결과 표가 실제 실행 결과와 같은지, 그 장까지 배운 낱말만 쓰는지, 힌트·요약 형식 |")
+    w(f"| `node tests/reports.js` | 분석 보고서 {len(d['workshop']['REPORTS'])}편 점검: 절마다 레슨 조립 규칙(정답 실행·하나 빼기·바꿔 넣기·카드 12장·동점 차례·그 장까지 낱말), "
+      "막대는 두 열(글자, 숫자)·12행 이하, 큰 숫자는 1행 1열, 저장 순서를 바꿔도 같은 화면 차례, 결론 정답이 실제 결과로 참, 의뢰인은 실제 가게 주인 |")
     w("| `python3 tests/engine_browser.py` | 실제 브라우저(Chromium) 안 sql.js 작업자: 시작, 실행, 3초 시간 초과 뒤 재시작, 오프라인 |")
     w("| `python3 tests/build_test.py` | 배포 파일: 크기 상한, 버전 표시, 보안 정책(CSP) 메타와 지문, 장 파일, 서비스 작업자 저장본, 오프라인 열기, 라이선스 고지 |")
     w("| `python3 tests/flow.py` | 아이폰 17·17e·17 Pro Max·PC 크기 화면 순회: 넘침·콘솔 오류·터치 크기·카드 조립으로 첫 레슨 끝까지·장 평가·옛 저장, "
-      "튜토리얼, 화면 10번 드나든 뒤 한 번만, HTML이 든 저장·결과(XSS), CSP 위반 0·바깥 요청 0, 화면 설정(첫 그림부터 어둡게·시스템 따라가기·설정 유지) |")
-    w("| `python3 tests/contrast.py --theme dark --strict --skip-art-text` | 어두운 화면 58곳의 보이는 글자 전부 대비 4.5:1(큰 글씨 3:1) 이상. "
-      "`--theme light --compare tests/fixtures/contrast-light-baseline.json`은 밝은 화면의 계산된 색이 v0.3.3과 같은지 |")
+      "튜토리얼, 보고서 공방(잠김·처음부터 끝까지·이어 하기·두 번 누르기·개발자 모드), 화면 10번 드나든 뒤 한 번만, HTML이 든 저장·결과(XSS), CSP 위반 0·바깥 요청 0, 화면 설정(첫 그림부터 어둡게·시스템 따라가기·설정 유지) |")
+    w("| `python3 tests/contrast.py --theme dark --strict --skip-art-text` | 어두운 화면 65곳의 보이는 글자 전부 대비 4.5:1(큰 글씨 3:1) 이상. "
+      "`--theme light --compare tests/fixtures/contrast-light-baseline.json`은 밝은 화면의 계산된 색이 기준(v0.3.3에서 만들고 v0.5에서 공방 화면을 더함)과 같은지 |")
     w("| `node tests/sim/economy.js` | 가상 학습자 30일 × 12판 엽전 경제 시뮬레이션(중앙값 표). `--daily`는 매일 도전까지 하는 학습자 |")
     w("| `node tests/sim/stall.js` | 가게 자동 플레이 시뮬레이션(12판 × 40일): 시작 질의·좋은 조건 이익, 첫 성장 날, 칸마다 켜고 끈 차이, HAVING 기준 |")
     w("| `node tests/stall_requests.js` | 가게 의뢰 15개 각각의 정답 칸 구성이 실제 엔진에서 목표를 이루는지 |")
@@ -456,6 +495,7 @@ def build(d):
     w("")
 
     stall_section(d, w)
+    workshop_section(d, w)
 
     # ---- 두억이
     w("## 두억이")
@@ -513,7 +553,7 @@ def build(d):
         "SQL 문법은 SQLite 기준이에요. 다른 데이터베이스(MySQL·PostgreSQL)와 다른 동작은 레슨에서 「이 장터에서는」이라고 밝히고, 16장에 비교 카드를 두었어요.",
         "서버가 없어 정답도 앱 파일 안에 들어 있어요. 마음먹고 파일을 열어 보면 볼 수 있어요.",
         "레슨 중간 진행은 24시간 동안만 이어서 할 수 있어요. 다른 휴대폰이나 브라우저로는 이어지지 않아요.",
-        "가게(v0.3)의 장 열기 재생·칸 편집기·아래 메뉴 「가게」 칸, 개발자 모드 띠, 칸 편집기 「비우기」(v0.3.2)는 2026-11-18 사용자가 아이폰에서 확인했어요(확인 목록 29~35·39~41). 첫 사용 튜토리얼·보안 정책 뒤 실행·오프라인(v0.3.3)도 2026-11-18 아이폰에서 확인했어요(확인 목록 42~45). 화면 설정(v0.3.4)은 아직 실제 아이폰에서 확인하지 못했어요(확인 목록 46~48). 7~12장 심화(v0.4)도 아직 아이폰에서 풀어 보지 못했어요(확인 목록 49~50). 홈 화면 앱을 열 때 잠깐 보이는 시작 화면과 맨 위 시계 줄의 모양은 운영체제가 정해서, 어둡게여도 크림색 시작 화면이 잠깐 보일 수 있어요. 할인 걸기·진열하기 칸은 지금 수치로는 이익이 조금 줄어드는 칸이에요. 할인은 허탕을 조금 줄이는 실험 칸이고, 진열하기는 순서를 바꿔 어제 장부와 비교해 보는 실험 칸으로 봐요.",
+        "가게(v0.3)의 장 열기 재생·칸 편집기·아래 메뉴 「가게」 칸, 개발자 모드 띠, 칸 편집기 「비우기」(v0.3.2)는 2026-11-18 사용자가 아이폰에서 확인했어요(확인 목록 29~35·39~41). 첫 사용 튜토리얼·보안 정책 뒤 실행·오프라인(v0.3.3)도 2026-11-18 아이폰에서 확인했어요(확인 목록 42~45). 화면 설정(v0.3.4)은 아직 실제 아이폰에서 확인하지 못했어요(확인 목록 46~48). 7~12장 심화(v0.4)도 아직 아이폰에서 풀어 보지 못했어요(확인 목록 49~50). 분석 보고서 공방(v0.5)도 아직 실제 아이폰에서 확인하지 못했어요(확인 목록 51~53). 홈 화면 앱을 열 때 잠깐 보이는 시작 화면과 맨 위 시계 줄의 모양은 운영체제가 정해서, 어둡게여도 크림색 시작 화면이 잠깐 보일 수 있어요. 할인 걸기·진열하기 칸은 지금 수치로는 이익이 조금 줄어드는 칸이에요. 할인은 허탕을 조금 줄이는 실험 칸이고, 진열하기는 순서를 바꿔 어제 장부와 비교해 보는 실험 칸으로 봐요.",
         "PC에서도 열리지만 휴대폰 폭 그대로 가운데에 놓여요.",
     ]
     for x in limits:
