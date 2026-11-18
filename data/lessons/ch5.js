@@ -1143,7 +1143,7 @@ export const ADVANCED = [
           "같은 값은 한 번만 세도록 겹침을 없애고, 싼 것부터 세운 뒤 앞의 값 세 개를 건너뛰어요.",
           "SELECT DISTINCT price로 시작해 ORDER BY price, LIMIT 1, OFFSET 3을 놓아요.",
         ],
-        explain: "8엽전, 의뢰의 첫째 걸음 완성! DISTINCT가 빠지면 7엽전이 나와요. 이제 WHERE price = 8로 도토리묵·꿀떡을 찾아 드리면 끝이에요.",
+        explain: "8엽전, 의뢰의 첫째 걸음 완성! DISTINCT가 빠지면 7, OFFSET 4면 9엽전, LIMIT 2면 8·9 두 값이에요. 이제 WHERE price = 8로 도토리묵·꿀떡을 찾으면 끝!",
       },
       {
         type: "check", concept: "adv_apply_5",

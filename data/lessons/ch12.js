@@ -773,7 +773,7 @@ export const TEMPLATES = [
 //   주문 591건·주문한 손님 57명, 591 ÷ 57 = 10.3684(* 1.0 없이 나누면 이 장터에서는 10, 9-4). 60명으로 나누면 9.85.
 //   주문 11번 이상(> 10) 20명, 10번 이상 21명(33번 손님이 딱 10번), 30번 이상 3명(박서연·쇠뭉치·여름이).
 //   주문 수는 정수라 「10.3684보다 많다」 = 「10보다 많다」. 두 걸음은 5-A3과 같은 모양(첫 걸음에서 구한 값을 둘째 걸음에 씀).
-//   한 문장(HAVING 안에 평균 서브쿼리)은 빈자리 문제로 보인다.
+//   한 문장(HAVING 안에 평균 서브쿼리)은 카드 2에서 먼저 보이고 빈자리 문제로 다시 묻는다(10~12장 검토 I3).
 export const ADVANCED = [
   {
     id: "12-A1", chapter: 12, isAdvanced: true, title: "바깥 행마다 다시 묻기",
@@ -789,7 +789,7 @@ export const ADVANCED = [
         sql: "SELECT name, price, shop_id\nFROM items i\nWHERE i.shop_id IN (1, 2)\n  AND price >\n  (SELECT AVG(price)\n   FROM items x\n   WHERE x.shop_id = i.shop_id)",
       },
       {
-        say: "바깥 행이 꿀떡(2번 가게)일 때 괄호 안은 아래처럼 돌아요. 2번 가게 평균 7엽전! 꿀떡 8 > 7이라 남아요. 국밥(1번 가게)일 때는 12.8과 견줘요. 안팎에 같은 표를 쓰니 별칭을 i·x로 달리 붙여 가려요.",
+        say: "바깥 행이 꿀떡(2번 가게)일 때 괄호 안은 아래처럼 돌아요. 2번 가게 평균 7엽전! 꿀떡은 8엽전이라 평균보다 비싸서 남아요. 국밥(1번 가게)일 때는 12.8엽전과 견줘요. 안팎에 같은 표를 쓰니 별칭을 i·x로 달리 붙여 가려요.",
         sql: "SELECT AVG(price) AS avg_price\nFROM items x\nWHERE x.shop_id = 2",
       },
     ],
@@ -810,7 +810,7 @@ export const ADVANCED = [
           "평균 대신 합을 구한다",
         ],
         answer: 0,
-        explain: "12-1은 장터 평균 79.525 하나였어요. 바깥을 부르면 1번 가게 물건은 12.8, 7번 가게 물건은 266과 견줘요.",
+        explain: "12-1은 장터 평균 79.525 하나였어요. 바깥을 부르면 1번 가게 물건은 12.8엽전, 7번 가게 물건은 266엽전과 견줘요.",
       },
       {
         type: "choice", concept: "adv_correlated",
@@ -877,7 +877,7 @@ export const ADVANCED = [
           "괄호 안에서는 별칭이 꼭 x여야 해서",
         ],
         answer: 0,
-        explain: "둘 다 items라 별칭이 같으면 어느 쪽 shop_id인지 알 수 없어요. 10-A1처럼 다른 이름으로 가려요. 이름은 i·x가 아니어도 돼요.",
+        explain: "둘 다 items라 별칭이 같으면 어느 쪽 shop_id인지 알 수 없어요. 10-2에서 표마다 별칭을 달았듯 다른 이름으로 가려요. 이름은 i·x가 아니어도 돼요.",
       },
       {
         id: "12-A1-b1", type: "build", concept: "adv_correlated",
@@ -1002,7 +1002,7 @@ export const ADVANCED = [
         code: "SELECT c.name,\n  (SELECT COUNT(*) FROM orders o\n  WHERE o.customer_id = ___)\n    AS n\nFROM customers c\nWHERE c.village = '여우고개'",
         chips: ["c.customer_id", "o.customer_id", "c.name"],
         answer: 0,
-        explain: "바깥 손님 c의 번호와 맞대요. 신아람 16, 해랑 2, 방실이 22건이에요. o.customer_id면 늘 참이라 모두 591, c.name이면 모두 0이에요.",
+        explain: "바깥 손님 c의 번호와 맞대요. 신아람 16, 해랑 2, 방실이 22건이에요. o.customer_id면 늘 참이라 모두 591, c.name이면 번호와 이름을 견줘 이 장터에서는 모두 0이에요.",
       },
       {
         type: "order", concept: "adv_scalar_select",
@@ -1068,12 +1068,12 @@ export const ADVANCED = [
     ],
     cards: [
       {
-        say: "12장에서 IN (SELECT …)과 HAVING을 함께 썼죠? 오늘은 의뢰예요! 바람 보따리 오영감이 「평균보다 자주 오는 단골에게 덤을 주고 싶네」래요. 첫 걸음은 한 명당 평균 주문 수. 591 ÷ 57은 이 장터에서는 정수끼리라 10이에요.",
+        say: "12장에서 IN (SELECT …)과 HAVING을 함께 썼죠? 오늘은 의뢰예요! 바람 보따리 오영감 님이 「평균보다 자주 오는 단골에게 덤을 주고 싶네」래요. 첫 걸음은 한 명당 평균 주문 수. 591 ÷ 57은 이 장터에서는 정수끼리라 10이에요.",
         sql: "SELECT COUNT(*) AS orders,\n  COUNT(DISTINCT customer_id)\n    AS buyers,\n  COUNT(*)\n    / COUNT(DISTINCT customer_id)\n    AS by_hand\nFROM orders",
       },
       {
-        say: "9장처럼 1.0을 곱해 나누면 10.3684예요. 둘째 걸음: 그보다 많이 온 손님! 주문 수는 정수라 10.37보다 많다 = 10보다 많다예요. 12-3처럼 괄호 안에서 손님마다 묶어 HAVING으로 고르면 20명이에요.",
-        sql: "SELECT COUNT(*) AS n\nFROM customers\nWHERE customer_id IN\n  (SELECT customer_id FROM orders\n   GROUP BY customer_id\n   HAVING COUNT(*) > 10)",
+        say: "9장처럼 1.0을 곱해 나누면 10.3684예요. 둘째 걸음: 그보다 많이 온 손님! 12-3처럼 괄호 안에서 손님마다 묶고, HAVING 값 자리에 평균 서브쿼리를 넣으면 한 문장으로 20명이에요.",
+        sql: "SELECT COUNT(*) AS n\nFROM customers\nWHERE customer_id IN\n  (SELECT customer_id FROM orders\n   GROUP BY customer_id\n   HAVING COUNT(*) >\n    (SELECT COUNT(*) * 1.0\n     / COUNT(DISTINCT customer_id)\n     FROM orders))",
       },
     ],
     items: [
@@ -1116,7 +1116,7 @@ export const ADVANCED = [
       },
       {
         type: "choice", concept: "adv_apply_12",
-        q: "카드 2의 SQL 결과 값은?",
+        q: "10번 넘게 주문한 손님 수, 이 SQL의 결과 값은?",
         code: "SELECT COUNT(*) AS n\nFROM customers\nWHERE customer_id IN\n  (SELECT customer_id FROM orders\n   GROUP BY customer_id\n   HAVING COUNT(*) > 10)",
         options: ["20", "57", "10"],
         answer: 0,

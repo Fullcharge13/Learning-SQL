@@ -750,6 +750,7 @@ export const TEMPLATES = [
 //   국밥보다 싼 같은 가게 물건 도토리묵·막걸리·메밀전, 수육보다 싼 것 국밥·도토리묵·막걸리·메밀전(<=면 수육까지 5), 갓보다 싼 것 노리개·담뱃대·보따리·복주머니,
 //   산삼보다 싼 것 4(> 0행, = 산삼 하나). 같은 날 처음 온 손님 짝 8(<> 16, 조건 없으면 76). 나이가 같은 손님 짝 23(나이 모르는 손님은 짝이 되지 않음).
 //   ON에 AND로 짝 조건을 더하는 것은 본 과정 11-4가 뒷장이라 카드 2에서 처음부터 가르친다(통제자 판정: 새 낱말 없는 JOIN 주제의 심화).
+//   JOIN(INNER)에서는 ON의 AND와 WHERE가 같은 결과라고 밝히고, 다른 경우(LEFT JOIN)는 11장으로 미룬다(10~12장 검토 I1).
 // - 10-A2 이은 표의 열로 묶기(주제 바꿈, 디딤돌 §4: 10-4가 JOIN + GROUP BY i.shop_id를 이미 보임):
 //   손님 종류마다 주문 도깨비 293·사람 203·여우 95, 마을마다 큰바위마을 123·은행나무마을 103·솔바위골 90·개울마을 86·느티나무골 62·
 //   버드나무고개 49·여우고개 40·달빛마을 38. 취소 주문 마을 은행나무마을 11·느티나무골 10·큰바위마을 9·솔바위골 7·개울마을 5·여우고개 4·
@@ -773,7 +774,7 @@ export const ADVANCED = [
         sql: "SELECT b.name, b.price\nFROM items a\nJOIN items b\n  ON a.shop_id = b.shop_id\nWHERE a.name = '국밥'\n  AND b.price < a.price",
       },
       {
-        say: "짝 조건이 둘이면 ON 뒤에 AND로 이어요. WHERE에서 AND를 쓰듯이요. 같은 날 처음 온 손님 짝을 찾는데, a.customer_id < b.customer_id를 더해 자기 자신과의 짝과 앞뒤만 바뀐 짝을 뺐어요. 8짝!",
+        say: "짝 조건이 둘이면 ON 뒤에 AND로 이어요. 같은 날 처음 온 손님 짝에 「a 쪽 번호가 더 작다」를 더해 자기 자신과의 짝, 앞뒤만 바뀐 짝을 뺐어요. 8짝! JOIN에서는 카드 1처럼 WHERE에 둬도 같아요. 다른 경우는 11장에서!",
         sql: "SELECT a.name, b.name AS partner,\n  a.first_visit\nFROM customers a\nJOIN customers b\n  ON a.first_visit = b.first_visit\n  AND a.customer_id < b.customer_id",
       },
     ],
@@ -810,7 +811,7 @@ export const ADVANCED = [
         code: "SELECT COUNT(*) AS n\nFROM items a\nJOIN items b\n  ON a.shop_id = b.shop_id",
         options: ["200", "40", "1600"],
         answer: 0,
-        explain: "가게마다 물건 5 × 5 = 25짝, 가게 8곳이라 200행이에요. 자기 자신과의 짝도 들어 있어요. ON이 없으면 40 × 40 = 1600이에요.",
+        explain: "가게마다 물건 5 × 5 = 25짝, 가게 8곳이라 200행이에요. 자기 자신과의 짝도 들어 있어요. 이 장터에서 ON 없이 이으면 40 × 40 = 1600이에요.",
       },
       {
         type: "choice", concept: "adv_self_join",
@@ -878,7 +879,7 @@ export const ADVANCED = [
       {
         id: "10-A1-b2", type: "build", concept: "adv_self_join",
         q: "같은 날 처음 온 손님 짝을 한 번씩만 보여 줘(이름과 짝 partner)",
-        cards: ["SELECT", "a.name, b.name AS partner", "FROM", "customers a", "JOIN customers b", "ON", "a.first_visit = b.first_visit", "AND", "a.customer_id < b.customer_id"],
+        cards: ["SELECT", "a.name,", "b.name AS partner", "FROM", "customers a", "JOIN customers b", "ON", "a.first_visit = b.first_visit", "AND", "a.customer_id < b.customer_id"],
         extra: ["a.customer_id <> b.customer_id", "a.village = b.village"],
         tables: ["customers"],
         hints: [
@@ -891,7 +892,7 @@ export const ADVANCED = [
         type: "check", concept: "adv_self_join",
         q: "같은 표 두 번 잇기에 대해 맞는 말은?",
         options: [
-          "별칭 둘로 같은 표를 잇고, 짝 조건이 둘이면 ON 뒤에 AND로 잇는다",
+          "별칭 둘로 같은 표를 잇고, 짝 조건을 더할 때는 ON 뒤에 AND로 이을 수 있다",
           "같은 표는 한 SQL에서 두 번 쓸 수 없다",
           "같은 표를 이으면 자기 자신과의 짝은 저절로 빠진다",
         ],
@@ -963,7 +964,7 @@ export const ADVANCED = [
         q: "GROUP BY s.category를 쓴 SQL의 SELECT에 i.name을 그냥 놓으면?",
         options: [
           "이 장터에서는 돌지만 많은 데이터베이스에서 오류라 쓰지 않는다",
-          "분류마다 물건 이름이 모두 나온다",
+          "분류마다 물건 이름이 한 칸에 이어 붙어 나온다",
           "분류마다 가장 비싼 물건 이름이 나온다",
         ],
         answer: 0,
@@ -996,10 +997,11 @@ export const ADVANCED = [
       },
       {
         type: "choice", concept: "adv_join_group",
-        q: "주문이 100건 넘는 마을만 남기려면 GROUP BY c.village 뒤에 무엇을 둘까요?",
-        options: ["HAVING COUNT(*) > 100", "WHERE COUNT(*) > 100", "ORDER BY COUNT(*) > 100"],
+        q: "가게 분류마다 물건 수를 세려는데 shops를 잇지 않고 items 표만 쓰면 어떻게 될까요?",
+        code: "SELECT category, COUNT(*) AS n\nFROM items\nGROUP BY category",
+        options: ["오류가 난다", "분류마다 10이 나온다", "가게마다 5가 나온다"],
         answer: 0,
-        explain: "묶은 뒤 셈으로 거르니 HAVING이에요. 큰바위마을 123, 은행나무마을 103건이 남아요. WHERE에는 셈을 못 써요.",
+        explain: "category는 가게 표에만 있어 물건 표만으로는 그런 열이 없다는 단서가 나와요. 이어 온 표의 열로 묶으려면 먼저 이어요.",
       },
       {
         id: "10-A2-b1", type: "build", concept: "adv_join_group",
@@ -1116,11 +1118,11 @@ export const ADVANCED = [
       },
       {
         type: "blank", concept: "adv_apply_10",
-        q: "주문 내역에 물건 값이 짝 맞게 붙도록 빈자리를 채워 보세요.",
+        q: "도래미 님 영수증 합계가 나오게, 물건 표를 바르게 잇는 빈자리를 채워 보세요.",
         code: "SELECT SUM(oi.qty * i.price) AS spent\nFROM orders o\nJOIN order_items oi\n  ON o.order_id = oi.order_id\nJOIN items i\n  ON oi.item_id = ___\nWHERE o.customer_id = 38",
         chips: ["i.item_id", "i.shop_id", "oi.order_id"],
         answer: 0,
-        explain: "물건 번호끼리 맞대요. 그래야 1625엽전이 나와요. 가게 번호나 주문 번호와 맞대면 엉뚱한 물건 값이 붙어요.",
+        explain: "물건 번호끼리 맞대요. 그래야 1625엽전이 나와요. 가게 번호와 맞대면 엉뚱한 물건 값이 붙어 5699, 주문 번호와 맞대면 맞는 줄이 없어 빈칸(NULL)이에요.",
       },
       {
         type: "order", concept: "adv_apply_10",

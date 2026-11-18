@@ -322,6 +322,16 @@ function* permutations(arr) {
   }
 }
 
+/** build 변형을 더 돌려 볼 저장 순서 판들: rev, 그리고 GROUP BY·DISTINCT가 있으면 쓰는 표의 열마다 sort:표:열:asc|desc */
+const SORT_COLUMNS = Object.fromEntries(Object.entries(SCHEMA).map(([t, v]) => [t, Object.keys(v.cols)]));
+function orderDbs(sql) {
+  const list = ["rev"];
+  if (!/\b(GROUP\s+BY|DISTINCT)\b/i.test(sql)) return list;
+  const used = new Set(sqlWords(sql).words.map((x) => x.toLowerCase()).filter((x) => Object.hasOwn(SORT_COLUMNS, x)));
+  for (const t of used) for (const c of SORT_COLUMNS[t]) for (const d of ["asc", "desc"]) list.push(`sort:${t}:${c}:${d}`);
+  return list;
+}
+
 /** 낱말 조각(대문자) 속 괄호 서브쿼리 모양: 「( SELECT」 → "(SELECT"(12장), 「FROM ( SELECT」 → "FROM (SELECT"(13장) */
 function subqueryForms(up) {
   const found = new Set();
@@ -858,14 +868,19 @@ export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, s
       if (got.timeout) { add(w, rule, `${what} 실행이 시간 초과(${TIMEOUT_MS}ms) — 학습자 화면에서 「너무 오래 걸려요」: ${sql}`); return; }
       const j = judgeBuild(it, got, exp, used2);
       if (j.ok) { add(w, rule, `${what} 정답(${brief(got)}): ${sql}`); return; }
-      // v0.4: main에서 오답이어도 저장 순서(rev)·훑는 순서(pragma)가 바뀌면 정답이 되는 변형은 기기·판에 따라 갈린다
-      // (묶지 않은 열이 묶음 안 아무 행의 값을 보이는 경우, ORDER BY 없는 차례 등). 헷갈림은 레슨이 설명한 까닭으로 늘 틀려야 한다
+      // v0.4: main에서 오답이어도 저장 순서가 바뀌면 정답이 되는 변형은 기기·판에 따라 갈린다(묶지 않은 열이 묶음 안 아무 행의
+      // 값을 보이는 경우, DISTINCT 결과를 결과에 없는 열로 세우는 경우 등). 헷갈림은 레슨이 설명한 까닭으로 늘 틀려야 한다.
+      // 시험해 보는 저장 순서: rev(거꾸로) + GROUP BY·DISTINCT가 든 변형은 쓰는 표마다 열마다 오름·내림으로 다시 쌓은 판.
+      // 모든 경우를 잡는다고 보장하지는 않는다(여러 저장 순서를 시험해 볼 뿐). pragma(훑기 거꾸로)는 잡는 것이 없어 쓰지 않는다.
       if (got.error) return;
-      for (const db of ["rev", "pragma"]) {
+      // ORDER BY를 뺀 변형(정답에는 있음)은 「차례는 ORDER BY로만 정해진다」(5장)는 까닭으로 틀린 것이라, 열 차례로 쌓은 판에서는
+      // 우연히 같은 차례가 될 수 있어도 문제로 보지 않는다(rev만 봄)
+      const dropsOrder = ordered && !hasOrderBy(sql);
+      for (const db of dropsOrder ? ["rev"] : orderDbs(sql)) {
         const e2 = run(answer, { db }), g2 = run(sql, { db });
         if (e2.error || g2.error || g2.timeout) continue;
         if (judgeBuild(it, g2, e2, used2).ok) {
-          add(w, rule, `${what} ${db} 데이터베이스에서는 정답 — 저장·훑는 순서에 기댄 오답(묶지 않은 열 등): ${sql}`);
+          add(w, rule, `${what} ${db} 데이터베이스에서는 정답 — 저장 순서에 기댄 오답(묶지 않은 열 등): ${sql}`);
           return;
         }
       }

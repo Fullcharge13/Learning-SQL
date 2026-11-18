@@ -740,11 +740,11 @@ export const TEMPLATES = [
 //   마을마다 주문한 손님 COUNT(DISTINCT o.customer_id) 개울 7/8·느티 8/8·달빛 6/6·버드 6/6·솔 9/9·여우고개 3/3·은행 7/9·큰 11/11,
 //   COUNT(o.customer_id)는 주문 수(86 …). 종류마다 도깨비 23/24·사람 22/24·여우 12/12.
 // - 11-A3 의뢰(주제 바꿈, 디딤돌 §4): 도깨비 국밥집(shops 1번) 달래 할멈. 사연은 꾸민 이야기.
-//   「묶음 판매 점검」: 주문 내역(qty)을 이어야만 답할 수 있다(9-A3처럼 물건 표 하나로는 안 됨, 7~9장 내용 검토 지적).
+//   「묶음 판매 점검」: 주문 내역(qty·item_id)을 이어야만 답할 수 있다(9-A3처럼 물건 표 하나로는 안 됨, 7~9장 내용 검토 지적).
 //   한 번에 3개씩(qty = 3) 팔린 줄 143. 가게마다 1번 29·2번 25·3번 29·4번 24·5번 18·6번 18·7번 0·8번 0(WHERE로 옮기면 6행).
-//   2번 가게 물건 인절미 10·송편 6·약과 4·식혜 5·꿀떡 0. 도라지 11(내역 66줄), 도깨비방망이 0.
-//   6·7번 가게에서 3개씩 팔린 적 없는 물건: 보따리·방망이 다섯(6가지). 8번 가게 물건 다섯 모두 짝 없음.
-//   2개 이상 팔린 적 없는 물건: 꿀떡·보따리·금방망이·은방망이. 3개씩 팔린 적 없는 물건 12가지(11-5-b3과 같은 수).
+//   1번 가게(의뢰인 가게) 물건 국밥 8·수육 7·도토리묵 7·막걸리 5·메밀전 2. 도라지 11(내역 66줄), 도깨비방망이 0.
+//   IS NULL 쪽(10~12장 검토 I2, 11-5-b3과 겹쳐 다시 설계): 국밥집 물건(item_id 1~5)이 하나도 안 담긴 주문 408건
+//   (= 591 − 담긴 주문 183; IS NOT NULL은 담긴 줄 209줄, 1~10번이면 283건). 주문 1~6번은 모두 국밥집 물건이 없음.
 export const ADVANCED = [
   {
     id: "11-A1", chapter: 11, isAdvanced: true, title: "짝 있음·없음 표시",
@@ -900,7 +900,7 @@ export const ADVANCED = [
     ],
     cards: [
       {
-        say: "11장에서 LEFT JOIN 뒤 오른쪽 열을 셌죠? 오늘은 한 걸음 더. 손지우 님 주문 3건에 내역을 이으면 물건마다 한 행이라 6행으로 불어나요. 주문 건수를 세려면 COUNT(DISTINCT o.order_id)로 겹침을 빼요.",
+        say: "11장에서 LEFT JOIN 뒤 오른쪽 열을 셌죠? 오늘은 한 걸음 더. 손지우 님 주문 3건에 내역을 이으면 물건마다 한 행이라 6행으로 불어나요. 주문 건수를 세려면 주문 번호를 겹침 없이 세요. 아래 orders_n처럼요!",
         sql: "SELECT COUNT(*) AS rows_n,\n  COUNT(DISTINCT o.order_id)\n    AS orders_n\nFROM orders o\nJOIN order_items oi\n  ON o.order_id = oi.order_id\nWHERE o.customer_id = 2",
       },
       {
@@ -918,7 +918,7 @@ export const ADVANCED = [
           "ON 조건이 빠져서",
         ],
         answer: 0,
-        explain: "주문 하나가 짝(내역) 둘과 붙으면 두 행이 돼요. ON이 빠졌다면 훨씬 많이 불어났을 거예요(10-3).",
+        explain: "주문 하나가 짝(내역) 둘과 붙으면 두 행이 돼요. 이 장터에서 ON이 빠졌다면 훨씬 많이 불어났을 거예요(10-3).",
       },
       {
         type: "choice", concept: "adv_join_fanout",
@@ -1039,20 +1039,20 @@ export const ADVANCED = [
   },
   {
     id: "11-A3", chapter: 11, isAdvanced: true, title: "묶음 판매 점검",
-    goal: "주문 내역을 LEFT JOIN해 조건에 맞는 짝을 0까지 센다",
+    goal: "주문 내역을 LEFT JOIN해 0까지 세고 짝 없는 주문을 찾는다",
     summary: [
       "의뢰: 한 번에 3개씩 팔린 횟수",
       "물건을 왼쪽에, 수량 조건은 ON에 AND",
-      "COUNT(오른쪽 열)로 세면 0도 보여요",
+      "짝 없는 쪽은 오른쪽 번호 IS NULL로",
     ],
     cards: [
       {
-        say: "11장에서 짝 없는 행을 0으로 셌죠? 오늘은 의뢰예요! 도깨비 국밥집 달래 할멈이 「한 번에 3개씩 묶어 팔린 게 몇 번인지, 한 번도 없으면 0으로 알려 주게」래요. 수량은 주문 내역에 있어 이어야 해요. 수량 조건은 ON에 AND로!",
-        sql: "SELECT i.name,\n  COUNT(oi.order_id) AS bulk\nFROM items i\nLEFT JOIN order_items oi\n  ON i.item_id = oi.item_id\n  AND oi.qty = 3\nWHERE i.shop_id = 2\nGROUP BY i.item_id, i.name",
+        say: "11장에서 짝 없는 행을 0으로 셌죠? 오늘은 의뢰예요! 도깨비 국밥집 달래 할멈이 「한 번에 3개씩 묶어 팔린 게 몇 번인지, 한 번도 없으면 0으로 알려 주게」래요. 수량은 주문 내역에 있어 이어야 해요. 아래는 할멈네 물건이에요.",
+        sql: "SELECT i.name,\n  COUNT(oi.order_id) AS bulk\nFROM items i\nLEFT JOIN order_items oi\n  ON i.item_id = oi.item_id\n  AND oi.qty = 3\nWHERE i.shop_id = 1\nGROUP BY i.item_id, i.name",
       },
       {
-        say: "한 번도 3개씩 팔리지 않은 물건은 11-2처럼 오른쪽 번호 IS NULL로 찾아요. 아래는 바람 보따리와 방망이 대장간 물건이에요. 비싼 방망이는 3개씩 사 가지 않았네요. 물건 장부만으로는 알 수 없고, 내역을 이어야 보여요.",
-        sql: "SELECT i.name\nFROM items i\nLEFT JOIN order_items oi\n  ON i.item_id = oi.item_id\n  AND oi.qty = 3\nWHERE i.shop_id IN (6, 7)\n  AND oi.order_id IS NULL",
+        say: "할멈이 하나 더 물었어요. 「우리 가게 물건이 하나도 안 담긴 주문은 몇 건인가?」 국밥집 물건 번호는 1~5번이에요. 주문을 왼쪽에, 그 물건 조건은 ON에 AND로 붙이고, 짝이 없는 주문만 IS NULL로 골라요(11-2).",
+        sql: "SELECT o.order_id, oi.item_id\nFROM orders o\nLEFT JOIN order_items oi\n  ON o.order_id = oi.order_id\n  AND oi.item_id <= 5\nWHERE o.order_id <= 6",
       },
     ],
     items: [
@@ -1115,11 +1115,11 @@ export const ADVANCED = [
       },
       {
         type: "blank", concept: "adv_apply_11",
-        q: "바람 보따리·방망이 대장간 물건 중 한 번도 3개씩 팔리지 않은 것만 나오게 빈자리를 채워 보세요.",
-        code: "SELECT i.name\nFROM items i\nLEFT JOIN order_items oi\n  ON i.item_id = oi.item_id\n  AND oi.qty = 3\nWHERE i.shop_id IN (6, 7)\n  AND oi.order_id ___",
+        q: "국밥집 물건(1~5번)이 하나도 안 담긴 주문만 세게 빈자리를 채워 보세요.",
+        code: "SELECT COUNT(*) AS n\nFROM orders o\nLEFT JOIN order_items oi\n  ON o.order_id = oi.order_id\n  AND oi.item_id <= 5\nWHERE oi.order_id ___",
         chips: ["IS NULL", "IS NOT NULL", "= NULL"],
         answer: 0,
-        explain: "짝이 없어 빈칸인 물건이 IS NULL로 남아요. 보따리와 방망이 다섯, 6가지예요. IS NOT NULL은 3개씩 팔린 줄, = NULL은 0행이에요.",
+        explain: "짝이 없는 주문만 빈칸이라 IS NULL로 408건이에요. IS NOT NULL은 국밥집 물건이 담긴 줄 209줄, = NULL은 0이에요.",
       },
       {
         type: "order", concept: "adv_apply_11",
@@ -1152,15 +1152,15 @@ export const ADVANCED = [
       },
       {
         id: "11-A3-b2", type: "build", concept: "adv_apply_11",
-        q: "한 번에 2개 이상 팔린 적이 한 번도 없는 물건의 이름을 보여 줘",
-        cards: ["SELECT", "i.name", "FROM", "items i", "LEFT JOIN order_items oi", "ON i.item_id = oi.item_id", "AND oi.qty >= 2", "WHERE", "oi.order_id IS NULL"],
-        extra: ["oi.order_id IS NOT NULL", "AND oi.qty > 2"],
-        tables: ["items", "order_items"],
+        q: "국밥집 물건(1~5번)이 하나도 안 담긴 주문이 몇 건인지 n이라는 이름으로 보여 줘",
+        cards: ["SELECT", "COUNT(*) AS n", "FROM", "orders o", "LEFT JOIN order_items oi", "ON o.order_id = oi.order_id", "AND oi.item_id <= 5", "WHERE", "oi.order_id IS NULL"],
+        extra: ["oi.order_id IS NOT NULL", "AND oi.item_id <= 10"],
+        tables: ["orders", "order_items"],
         hints: [
-          "물건을 모두 남기고 2개 이상 담긴 내역만 짝지은 뒤, 짝이 없는 물건만 골라요.",
-          "ON 뒤에 AND oi.qty >= 2, WHERE 뒤에 oi.order_id IS NULL이에요.",
+          "주문을 모두 남기고 국밥집 물건이 담긴 줄만 짝지은 뒤, 짝이 없는 주문만 세요.",
+          "ON 뒤에 AND oi.item_id <= 5, WHERE 뒤에 oi.order_id IS NULL이에요.",
         ],
-        explain: "꿀떡·보따리·금방망이·은방망이예요. 안 팔린 둘에 비싼 방망이 둘이 더해졌어요. > 2면 3개씩 판 적 없는 물건 12가지예요.",
+        explain: "408건이에요. 주문 591건 중 국밥집 물건이 담긴 183건을 뺀 수죠. IS NOT NULL이면 담긴 줄 209줄, 10번까지면 떡방 물건도 빼서 283건이에요.",
       },
       {
         type: "check", concept: "adv_apply_11",
