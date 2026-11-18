@@ -523,6 +523,19 @@ def sc_tabs(r):
         a.page.wait_for_selector(".modal", state="detached")
 
 
+def sc_path12(r):
+    """v0.4: 12장까지 통과한 저장(실제 레슨): 홈 학습 길의 7~12장 심화 별·「심화 0/3」 캡션"""
+    import flow
+    seed = flow._seed_through(12)
+    seed.update(tutorial="done", settings={"sound": False, "dailyGoal": 20, "name": ""})
+    with _app(r, save=seed, real=True) as a:
+        a.start()
+        for n in (7, 12):
+            a.js("(n) => document.querySelector(`.star-node[data-lesson='${n}-A2']`).scrollIntoView({ block: 'center' })", n)
+            a.page.wait_for_timeout(200)
+            r.cap(a, "home-path12-ch%d" % n)
+
+
 def sc_stall_locked(r):
     """3장 평가 전: 가게 칸 자물쇠 + 눌렀을 때 알림"""
     import flow
@@ -619,6 +632,7 @@ def run_app(theme, skip_art=False):
     r.scenario("1-1 끝: SQL 카드·결과 표 보기·쓸 표 보기", lambda: sc_cards(r))
     r.scenario("실제 1-3: 빈칸·순서·확인", lambda: sc_real_lesson(r))
     r.scenario("1장 통과: 홈 심화·복습·매일 도전·배지·의상실·설정", lambda: sc_tabs(r))
+    r.scenario("12장 통과: 학습 길 심화 별(v0.4)", lambda: sc_path12(r))
     r.scenario("가게 잠김", lambda: sc_stall_locked(r))
     r.scenario("3장 통과: 가게·칸 편집기", lambda: sc_stall(r))
     r.scenario("7장 통과: 전체 조립·오류", lambda: sc_stall7(r))

@@ -190,7 +190,7 @@ def test_stall_version_and_commands():
     """판 표시와 가게 시험 명령이 README에 있다"""
     text, _ = _built()
     assert "node tests/sim/stall.js" in text and "node tests/stall_requests.js" in text
-    assert _app_version() == "v0.3.4" and "# 두억이와 SQL! v0.3.4\n" in text
+    assert _app_version() == "v0.4" and "# 두억이와 SQL! v0.4\n" in text
 
 
 def test_theme_line():
@@ -198,3 +198,11 @@ def test_theme_line():
     text, _ = _built()
     assert "- **화면**(v0.3.4): 설정 「화면」에서 시스템 따라가기·밝게·어둡게" in text
     assert "python3 tests/contrast.py --theme dark --strict --skip-art-text" in text
+
+
+def test_v04_advanced_and_deep_badge_line():
+    """v0.4: 심화 36(1~12장)과 「깊이 파는 사람」 기준 18 → 36 줄"""
+    text, _ = _built()
+    assert "## 레슨 85개 + 심화 36개" in text
+    assert "지금은 1·2·3·4·5·6·7·8·9·10·11·12장에 있어요" in text
+    assert "「깊이 파는 사람」 배지는 지금 있는 심화 36개를 모두 끝내면 받아요" in text

@@ -55,6 +55,7 @@
 - test_xss_save_fields / test_xss_query_results(v0.3.3): 저장·가져온 저장의 글자 칸, SQL 결과 칸·열 이름·오류 글에 HTML → 요소·스크립트 0
 - test_csp_and_no_foreign_requests(v0.3.3): 배포 CSP 메타로 첫 레슨·가게 하루·칸 시험 실행 → 위반 0·바깥 요청 0, 넣은 on…/style 속성은 막힘
 - test_theme_*(v0.3.4 밤의 장터): 첫 그림부터 어둡게(번쩍임 없음)·시스템 따라가기·설정 세 단추(새로 고침·개발자 모드·가져오기 뒤 유지)·
+- test_advanced_7 / test_advanced_path_12(v0.4): 7장 평가 뒤 7-A1 끝까지 풀기, 12장까지 통과한 홈 학습 길의 심화 별 36개·캡션·넘침 없음.
   어둡게 배포판 CSP 위반 0. 대비는 tests/contrast.py(어둡게 엄격·밝게 기준 비교)
 - test_tutorial_*(v0.3.3): 첫 사용 튜토리얼 카드 4장·직접 해 보기·건너뛰기·옛 저장/개발자 모드는 바로 홈·설정 다시 보기·아이폰 17/SE 화면
 """
@@ -1134,6 +1135,64 @@ def test_advanced_branch():
         a.shot("adv-badges.png", full=True)
         m = measure(a, "badges-adv")
         assert not m["problems"] and not m["small"], m
+        assert not a.errors, a.errors
+
+
+def _main_ids(upto):
+    return ["%d-%d" % (n, k) for n in range(1, upto + 1) for k in range(1, 6)]
+
+
+def test_advanced_7():
+    """v0.4: 7장 평가까지 통과한 저장 → 7장 심화 별 셋이 열리고 7-A1을 끝까지 풂(지금 레슨은 8-1 그대로)"""
+    url = real_url()
+    done = _main_ids(7)
+    seed = {"saveVer": 1, "xp": 900, "yeopjeon": 0, "completed_lessons": done, "current_lesson": "8-1", "current_chapter": 8,
+            "grading_results": {k: {"perfect": True, "attempts": 1} for k in done}, "outfits": ["basic"], "outfit": "basic"}
+    with App("iPhone 17", save=seed, url=url) as a:
+        a.start()
+        c7, c8 = _adv_classes(a, 7), _adv_classes(a, 8)
+        assert all(c and "open" in c for c in c7), c7
+        assert all(c and "locked" in c for c in c8), c8
+        a.js("() => document.querySelector(`.star-node[data-lesson='7-A1']`).scrollIntoView({ block: 'center' })")
+        a.page.wait_for_timeout(200)
+        a.shot("adv7-home.png")
+        m = measure(a, "home-adv7")
+        assert not m["problems"] and not m["small"], m
+        a.page.click(".star-node[data-lesson='7-A1']")
+        a.page.wait_for_selector(".screen.lesson")
+        a.play("7-A1")
+        r = a.result()
+        s = a.save()
+        title = a.page.inner_text(".done-hero h1")
+        print("    7-A1: %s xp +%s, lessonYeopjeon %s, badges %s" % (title, r["xp"], r["lessonYeopjeon"], r["newBadges"]))
+        assert title == "7-A1 심화 완료!", title
+        assert r["firstTime"] and r["perfect"] and r["xp"] == 15 + 5 + 5 and r["lessonYeopjeon"] == 15 + 5, r  # 심화 15 + 실수 없음·힌트 없음 보너스
+        assert "7-A1" in s["completed_lessons"] and s["current_lesson"] == "8-1" and s["current_chapter"] == 8, s
+        a.shot("adv7-done.png")
+        assert not a.errors, a.errors
+
+
+def test_advanced_path_12():
+    """v0.4: 12장까지 통과한 저장 → 홈 학습 길에 7~12장 심화 별 18개(열림)와 「심화 0/3」 캡션, 넘침 없음"""
+    url = real_url()
+    done = _main_ids(12)
+    seed = {"saveVer": 1, "xp": 2000, "yeopjeon": 0, "completed_lessons": done, "current_lesson": "13-1", "current_chapter": 13,
+            "grading_results": {k: {"perfect": True, "attempts": 1} for k in done}, "outfits": ["basic"], "outfit": "basic"}
+    with App("iPhone 17", save=seed, url=url) as a:
+        a.start()
+        for n in range(7, 13):
+            c = _adv_classes(a, n)
+            assert all(x and "open" in x for x in c), (n, c)
+        assert all(x and "locked" not in x for n in range(1, 13) for x in _adv_classes(a, n))
+        assert a.js("() => document.querySelectorAll('.star-node').length") == 36, "1~12장 심화 별 36개"
+        caps = a.js("() => [...document.querySelectorAll('.adv-cap')].map((e) => e.textContent.trim())")
+        assert len(caps) == 12 and all(c == "심화 0/3" for c in caps), caps
+        for n in (7, 9, 12):
+            a.js("(n) => document.querySelector(`.star-node[data-lesson='${n}-A2']`).scrollIntoView({ block: 'center' })", n)
+            a.page.wait_for_timeout(200)
+            a.shot("adv-path12-ch%d.png" % n)
+            m = measure(a, "home-path12-ch%d" % n)
+            assert not m["problems"] and not m["small"], m
         assert not a.errors, a.errors
 
 

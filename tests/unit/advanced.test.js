@@ -353,3 +353,31 @@ test("skip advanced keeps progress: 1-1~6-5를 끝내면 지금 레슨 7-1, 완�
   assert.equal(courseJustFinished({ chapters: idx, completed: [...main.slice(0, -1), ...advancedIds(idx)], firstTime: true, lessonId: "16-5" }), false);
   assert.equal(nextOf(main), null, "본 과정을 다 끝내면 다음 본 과정 레슨 없음(심화는 다음 레슨이 되지 않음)");
 });
+
+// ---- v0.4 작업 4: 「깊이 파는 사람」 기준이 실제 장 파일의 심화 수(1~12장 36개)로 늘어남. 이미 받은 배지는 그대로 ----
+test("deep badge kept after more advanced: 18개로 받은 배지는 v0.4 목록(36개)에서도 남고, 새 학습자는 36개를 끝내야 받음", async () => {
+  const real = await Promise.all(Array.from({ length: 17 }, (_, i) => import(`../../data/lessons/ch${i + 1}.js`)));
+  const idx = buildLessonIndex(real);
+  const ids = advancedIds(idx);
+  assert.equal(ids.length, 36, "v0.4: 1~12장 심화 36개");
+  const first18 = ids.filter((id) => Number(id.split("-")[0]) <= 6);
+  assert.equal(first18.length, 18);
+  const main = idx.flatMap((c) => c.lessons.map((l) => l.id));
+  const upTo12 = main.slice(0, main.indexOf("12-5") + 1);
+  // v0.2~v0.3.4에서 1~6장 심화 18개를 끝내 배지를 받은 저장
+  const old = { ...newSave(), completed_lessons: [...upTo12, ...first18], badges: ["advanced1", "advancedAll"], current_lesson: "13-1", current_chapter: 13 };
+  // 7장 심화 하나를 더 끝내도 배지는 빠지지 않고, 다시 「새 배지」로 나오지도 않음
+  const { save, result } = finishLesson(old, info(lesson("7-A1", 7, { isAdvanced: true }),
+    { nextLessonId: "13-1", nextChapter: 13, advancedIds: ids }), at());
+  assert.ok(save.badges.includes("advancedAll"), "이미 받은 배지는 그대로");
+  assert.ok(!result.newBadges.includes("advancedAll"));
+  // 새 기준: 배지가 없는 학습자는 18개로는 못 받고, 36개를 끝내야 받음
+  const fresh = { ...newSave(), completed_lessons: [...upTo12, ...first18] };
+  assert.ok(!checkBadges(fresh, { advancedIds: ids }).includes("advancedAll"), "18개로는 아님(v0.4)");
+  const almost = { ...newSave(), completed_lessons: [...upTo12, ...ids.slice(0, -1)], current_lesson: "13-1", current_chapter: 13 };
+  assert.ok(!checkBadges(almost, { advancedIds: ids }).includes("advancedAll"), "35개로도 아님");
+  const last = ids[ids.length - 1];
+  const r2 = finishLesson(almost, info(lesson(last, Number(last.split("-")[0]), { isAdvanced: true }),
+    { nextLessonId: "13-1", nextChapter: 13, advancedIds: ids }), at());
+  assert.ok(r2.result.newBadges.includes("advancedAll"), "36개 모두 끝내면 받음");
+});
