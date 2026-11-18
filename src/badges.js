@@ -8,7 +8,7 @@ const stat = (s, k) => (s.stats && s.stats[k]) || 0;
 
 // ctx = { hour, lessonDone, advancedIds }: 밤 공부는 이번 검사에서 레슨을 끝냈고 22시~새벽 3시 59분일 때만.
 // 「깊이 파는 사람」(advancedAll)은 지금 과정에 있는 심화 전부(레슨 목록의 심화 id = ctx.advancedIds)를 끝냈을 때.
-//   v0.7에는 1~6장 심화 18개뿐이라 그 18개로 받을 수 있다. 한 번 받은 배지는 뒤 판에서 심화가 늘어도 그대로 남는다.
+//   심화 수는 장 파일에서 센다(v0.2~v0.3.4: 18개, v0.4: 36개). 한 번 받은 배지는 뒤 판에서 심화가 늘어도 그대로 남는다.
 export const RULES = {
   first_query: (s) => done(s, "1-1"),
   book_reader: (s) => done(s, "5-5"),

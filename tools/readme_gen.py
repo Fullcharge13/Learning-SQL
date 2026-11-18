@@ -290,7 +290,7 @@ def build(d):
     w("| `python3 tests/build_test.py` | 배포 파일: 크기 상한, 버전 표시, 보안 정책(CSP) 메타와 지문, 장 파일, 서비스 작업자 저장본, 오프라인 열기, 라이선스 고지 |")
     w("| `python3 tests/flow.py` | 아이폰 17·17e·17 Pro Max·PC 크기 화면 순회: 넘침·콘솔 오류·터치 크기·카드 조립으로 첫 레슨 끝까지·장 평가·옛 저장, "
       "튜토리얼, 화면 10번 드나든 뒤 한 번만, HTML이 든 저장·결과(XSS), CSP 위반 0·바깥 요청 0, 화면 설정(첫 그림부터 어둡게·시스템 따라가기·설정 유지) |")
-    w("| `python3 tests/contrast.py --theme dark --strict --skip-art-text` | 어두운 화면 56곳의 보이는 글자 전부 대비 4.5:1(큰 글씨 3:1) 이상. "
+    w("| `python3 tests/contrast.py --theme dark --strict --skip-art-text` | 어두운 화면 58곳의 보이는 글자 전부 대비 4.5:1(큰 글씨 3:1) 이상. "
       "`--theme light --compare tests/fixtures/contrast-light-baseline.json`은 밝은 화면의 계산된 색이 v0.3.3과 같은지 |")
     w("| `node tests/sim/economy.js` | 가상 학습자 30일 × 12판 엽전 경제 시뮬레이션(중앙값 표). `--daily`는 매일 도전까지 하는 학습자 |")
     w("| `node tests/sim/stall.js` | 가게 자동 플레이 시뮬레이션(12판 × 40일): 시작 질의·좋은 조건 이익, 첫 성장 날, 칸마다 켜고 끈 차이, HAVING 기준 |")
@@ -365,7 +365,7 @@ def build(d):
           f"지금은 {adv_ids}장에 있어요. 장터 데이터로 푸는 읽기 SQL만 나오고, 건너뛰어도 「지금 레슨」·하루 목표·과정 완주는 그대로예요."
           + (" 나머지 장의 심화는 다음 판에 넣어요." if any(not ch.get("advanced") for ch in d["chapters"]) else ""))
         w("")
-        w(f"「깊이 파는 사람」 배지는 지금 있는 심화 {n_adv}개를 모두 끝내면 받아요. v0.4에서 7~12장 심화가 들어와 기준이 18개에서 36개로 늘었어요. "
+        w(f"「깊이 파는 사람」 배지는 지금 있는 심화 {n_adv}개를 모두 끝내면 받아요. 심화 장이 늘면 기준도 함께 늘어요(v0.4: 18개 → 36개). "
           "이미 받은 배지는 그대로 남아요(배지는 빼앗지 않아요).")
     else:
         w("**심화**: 장 평가를 통과하면 그 장의 심화 레슨이 열리는 장치는 들어 있지만, 심화 레슨 내용은 다음 판에 넣어요.")
