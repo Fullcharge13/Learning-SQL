@@ -13,8 +13,8 @@
 // - 게임 저장본 이름에 판 번호와 내용 지문이 들어 있어, 새 판을 올리면 활성화 때 옛 저장본을 지운다.
 //   지우는 것은 dueogi- 로 시작하는 저장본뿐이다(같은 주소의 리아 ria- 저장본은 건드리지 않는다).
 
-const VERSION = "v0.5";
-const GAME_CACHE = "dueogi-game-v0.5-39e3dd7b7e";
+const VERSION = "v0.5.1";
+const GAME_CACHE = "dueogi-game-v0.5.1-d282ec53e1";
 const ENGINE_CACHE = "dueogi-engine-1.15.2";
 const GAME_FILES = ["./", "index.html", "worker.js", "manifest.webmanifest", "licenses.txt", "icons/apple-touch-icon.png", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png"];
 const ENGINE_FILES = ["sql-wasm.wasm"];
@@ -34,7 +34,7 @@ async function goodWasm(res) {
     return false;
   }
 }
-const CHAPTER_FILES = ["lessons/ch1-7b58e651.json", "lessons/ch2-8963f452.json", "lessons/ch3-886d5519.json", "lessons/ch4-cb10ffbd.json", "lessons/ch5-2aff56a1.json", "lessons/ch6-a3487fa6.json", "lessons/ch7-b789cb00.json", "lessons/ch8-0e565cda.json", "lessons/ch9-4383485f.json", "lessons/ch10-a2f76ad7.json", "lessons/ch11-b3461c7c.json", "lessons/ch12-edb4de6c.json", "lessons/ch13-7073a039.json", "lessons/ch14-bb727b92.json", "lessons/ch15-cc6fb470.json", "lessons/ch16-b0504a29.json", "lessons/ch17-5a7de6f3.json"];
+const CHAPTER_FILES = ["lessons/ch1-d5fcd9b0.json", "lessons/ch2-8963f452.json", "lessons/ch3-886d5519.json", "lessons/ch4-cb10ffbd.json", "lessons/ch5-2aff56a1.json", "lessons/ch6-a3487fa6.json", "lessons/ch7-b789cb00.json", "lessons/ch8-0e565cda.json", "lessons/ch9-c6c9514c.json", "lessons/ch10-5e14b170.json", "lessons/ch11-b3461c7c.json", "lessons/ch12-edb4de6c.json", "lessons/ch13-7073a039.json", "lessons/ch14-bb727b92.json", "lessons/ch15-cc6fb470.json", "lessons/ch16-5b2537e5.json", "lessons/ch17-5a7de6f3.json"];
 const CHAPTER_RE = /\/lessons\/ch[1-9]\d*-[0-9a-f]{8}\.json$/;
 const REPORT_FILES = ["reports-5c3f9fae.json"];
 const REPORT_RE = /\/reports-[0-9a-f]{8}\.json$/;
