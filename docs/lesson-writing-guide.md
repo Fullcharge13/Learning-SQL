@@ -24,7 +24,8 @@ export const TEMPLATES = [ /* 매일 도전 틀 N-T1 … 2~5개, 6절 */ ];
   items: [ 터치 문제들 → build 문제들 → check 1개 ] }
 ```
 
-- `updated`는 이미 나간 레슨을 보강했을 때만 그 판 이름(`"v0.2"`)을 적는다. 새 레슨에는 두지 않는다.
+- `updated`는 이미 나간 레슨을 보강했을 때만 그 판 이름(`"v0.2"`, `"v0.5.1"`)을 적는다. 새 레슨에는 두지 않는다. 다시 보강하면 새 판 이름으로 바꾼다(1-4: v0.2 → v0.5.1, 끝낸 학습자에게 「새 내용」 점이 다시 켜짐).
+- 보강한 레슨(`updated`)은 설명 카드를 **3장까지** 둘 수 있다(보강 카드 한 장, v0.5.1 `CARDS_MAX_UPDATED`). 보강 카드는 기존 카드 뒤에 둔다.
 - 모르는 칸 이름은 오류다(오타 막기). 문제 차례는 반드시 **터치 문제(choice·blank·order) → build → check 하나(맨 끝)**.
 
 ### 1-1. 설명 카드 `{ say, sql? }`
@@ -78,7 +79,7 @@ export const TEMPLATES = [ /* 매일 도전 틀 N-T1 … 2~5개, 6절 */ ];
 |---|---|---|
 | 장마다 레슨 | **5개**(5번째가 장 평가, R21) | `LESSONS_PER_CHAPTER = 5` |
 | 레슨마다 문제 | **10~14개**, 장 평가는 **10~16개** | `ITEMS_RANGE = [10, 14]`, `EXAM_ITEMS_RANGE = [10, 16]` |
-| 레슨마다 설명 카드 | **1~2장**(보기 전용 카드 R30도 한 장으로 셈) | `CARDS_RANGE = [1, 2]` |
+| 레슨마다 설명 카드 | **1~2장**(보기 전용 카드 R30도 한 장으로 셈). 보강한 레슨(`updated`)은 **3장까지**(v0.5.1) | `CARDS_RANGE = [1, 2]`, `CARDS_MAX_UPDATED = 3` |
 | 레슨마다 build | **1~5장: 1개 · 6~13장: 2개 · 14~17장: 2~3개.** 장 평가는 최대 +1이되 **3개를 넘지 않음**(R25) | `buildRange()`, `EXAM_BUILD_MAX = 3` |
 | 카드 더미(`cards` + `extra`) | **12장 이하**, `extra`는 **2~4장** | `BANK_MAX = 12`, `EXTRA_MIN = 2`, `EXTRA_MAX = 4` |
 | 카드 한 장 폭 | **30칸** | `CARD_COLS = 30` |
@@ -94,7 +95,7 @@ export const TEMPLATES = [ /* 매일 도전 틀 N-T1 … 2~5개, 6절 */ ];
 - 제목·목표·문제·해설·말풍선·힌트에는 한글이 들어가야 한다. 제목·목표·문제·힌트는 한 줄.
 - `summary`는 정확히 3줄.
 - 문제 `id`는 장을 넘어서도 겹치면 안 된다. build의 id는 `N-k-b1`, `N-k-b2`처럼 쓴다(ch1 예시).
-- 데이터를 바꾸는 낱말(INSERT·UPDATE·DELETE·CREATE·DROP·ALTER 등)은 SQL에도 **한국어 글에도** 쓰지 않는다(설계 D11, 규칙 `readonly`).
+- 데이터를 바꾸는 낱말(INSERT·UPDATE·DELETE·CREATE·DROP·ALTER 등)은 SQL에도 **한국어 글에도** 쓰지 않는다(설계 D11, 규칙 `readonly`). SQL의 다른 갈래를 소개할 때도(1-4 셋째 카드 「SQL 다섯 갈래」) 「행 넣기·고치기·지우기」처럼 한국어로만 쓴다.
 - 화면에 보이는 SQL은 모두 실행기 검사를 통과해야 한다: **`SELECT` 또는 `WITH`로 시작하는 문장 하나**(규칙 `engine-guard`).
 
 ## 3. 터치 문제 쓰는 법
@@ -333,6 +334,7 @@ export const TEMPLATES = [
 | `order_items` 주문 내역 | 1,241 | `order_id` `item_id` `qty` |
 
 - 날짜는 `'2026-03-14'` 같은 글자이고 기간은 2026년 한 해다.
+- **키(v0.5.1, `data/schema.js` `KEYS`)**: 기본 키 `shops.shop_id`·`items.item_id`·`customers.customer_id`·`orders.order_id`(겹치지도 비지도 않음). `order_items`는 기본 키 열이 없고 `order_id`와 `item_id` 둘이 함께 행 하나를 가리킨다. 외래 키 `items.shop_id → shops`, `orders.customer_id → customers`, `order_items.order_id → orders`, `order_items.item_id → items`. 「쓸 표 보기」 열 목록에 열쇠·「→ 표」로 보인다. 용어 「기본 키」·「외래 키」는 10-1 셋째 카드에서 처음 가르친다(그 앞 장에서는 「번호」로 쓴다).
 - 아직 주문이 없는 손님, 팔린 적 없는 물건이 있다(11장 「짝 없는 행」용).
 - 심어 둔 무늬(설계 §5-2): 약재 가게 매출은 6~8월이 높다. 3월 첫 손님의 재방문율이 높다. 공방은 건수가 적고 한 건 금액이 크다. 12월에 주문이 몰린다.
 - 쓰기 전에 실제 값을 돌려 확인한다. 저장소 밖(임시 폴더)에 `q.mjs`를 만들어 `node q.mjs "SELECT …" "SELECT …"`로 돌린다(`node -e`로는 실행기 작업자가 뜨지 않는다):

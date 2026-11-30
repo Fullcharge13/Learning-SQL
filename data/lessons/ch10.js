@@ -36,11 +36,15 @@
 //   부르는 곳이 오류가 나서 점검기의 별칭 예외가 거의 쓰이지 않는다. 헷갈림 카드는 점이 든 이름(shops.name, oi.item_id)이나 연산자가 든 조건이라
 //   어느 자리에 끼워도 별칭으로 읽히지 않는다. 낱말 하나뿐인 열 이름 카드(name)는 SELECT 열 뒤에 끼우면 열 별칭이 되어 쓰지 않는다.
 // - 결과 표 보기(choice {sql})의 셈 열에는 같은 별칭(sales)을 붙인다.
+// - v0.5.1 보강 「장부 설계도」(updated): 10-1 셋째 카드로 기본 키(장부마다 행 하나를 가리키는 번호, 겹치지도 비지도 않음)와
+//   외래 키(다른 장부의 기본 키를 가리키는 열)를 orders.customer_id → customers로 보이고, 객관식 하나(customer_id가 가리키는 장부)를 더했다.
+//   키 지도는 data/schema.js KEYS(「쓸 표 보기」의 열쇠·「→ 표」 표시). 확인한 값: 주문 1번 손님 1, 2·3·4번 손님 2(모두 완료),
+//   orders.customer_id의 값은 모두 customers에 있다(tests/unit/schema_keys.test.js). market.sql에는 REFERENCES가 없어 외래 키는 뜻으로만 둔다.
 export const CHAPTER = { id: 10, title: "표 잇기 ①" };
 
 export const LESSONS = [
   {
-    id: "10-1", chapter: 10, title: "JOIN으로 표 잇기",
+    id: "10-1", chapter: 10, title: "JOIN으로 표 잇기", updated: "v0.5.1",
     goal: "JOIN … ON으로 두 표를 짝 맞춰 잇고 표.열로 열을 가리킨다",
     summary: [
       "JOIN 표 ON 조건으로 두 표를 이어요",
@@ -55,6 +59,10 @@ export const LESSONS = [
       {
         say: "items.shop_id는 「items 표의 shop_id」예요. shop_id와 name은 두 표에 다 있어서 표 이름을 붙여 가려요. 아래는 이은 표 그대로예요. 물건 열 5개 옆에 가게 열 5개가 붙었고, 두 shop_id 값이 늘 같죠?",
         sql: "SELECT *\nFROM items\nJOIN shops\n  ON items.shop_id = shops.shop_id\nWHERE items.shop_id = 7",
+      },
+      {
+        say: "장부마다 행 하나를 가리키는 번호 열이 있어요. 겹치지도 비지도 않는 기본 키! orders의 order_id예요. customer_id는 손님 장부의 번호를 가리키는 외래 키. ON은 보통 이 둘을 맞대요. 「쓸 표 보기」의 열쇠와 →가 그 표시!",
+        sql: "SELECT order_id, customer_id\nFROM orders\nWHERE order_id <= 4",
       },
     ],
     items: [
@@ -85,6 +93,13 @@ export const LESSONS = [
         options: ["items 표의 shop_id 열", "items 표와 shop_id 열을 곱한 값", "shop_id가 items인 행"],
         answer: 0,
         explain: "점 앞은 표 이름, 점 뒤는 열 이름이에요. 두 표에 같은 이름의 열이 있을 때 어느 표의 것인지 밝혀요.",
+      },
+      {
+        type: "choice", concept: "joinkey",
+        q: "orders 표의 customer_id는 어느 장부의 번호를 가리킬까요?",
+        options: ["customers (손님)", "orders (주문)", "order_items (주문 내역)"],
+        answer: 0, tables: ["orders", "customers"],
+        explain: "customer_id는 손님 장부의 기본 키 customer_id를 가리키는 외래 키예요. 주문마다 누가 샀는지 손님 번호로 적어 두죠. 「쓸 표 보기」의 → customers 표시를 봤나요?",
       },
       {
         type: "choice", concept: "join",

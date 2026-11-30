@@ -1319,30 +1319,30 @@ def test_new_content_dot():
 
 
 def _updated_lessons_in_data():
-    """data/lessons/ch*.js 에서 `updated: "v0.2"` 가 달린 레슨 id 목록(본 과정·심화 모두)"""
+    """data/lessons/ch*.js 에서 `updated: "v…"` 가 달린 레슨 id 목록(본 과정·심화 모두). v0.5.1: 1-4가 v0.2 → v0.5.1로 바뀌어 판 이름은 가리지 않는다"""
     ids = []
     d = os.path.join(ROOT, "data", "lessons")
     for f in sorted(os.listdir(d)):
         if not re.fullmatch(r"ch\d+\.js", f):
             continue
         with open(os.path.join(d, f), encoding="utf-8") as fh:
-            for m in re.finditer(r'id:\s*"(\d+-A?\d+)"[^\n]*?updated:\s*"v0\.2"', fh.read()):
+            for m in re.finditer(r'id:\s*"(\d+-A?\d+)"[^\n]*?updated:\s*"v\d+\.\d+(?:\.\d+)?"', fh.read()):
                 ids.append(m.group(1))
     return ids
 
 
 def test_old_save_sees_new_content_dot():
     """v0.1.x 모양 저장(1장 본 과정을 모두 끝냄, 심화 0개, seen_updates 없음)으로 열어도 오류 0,
-    「새 내용」 점은 updated: "v0.2" 인 레슨에만(홈·설정), 심화 별에는 없음"""
-    want = _updated_lessons_in_data()
-    assert want, "data/lessons 에 updated: v0.2 레슨이 하나도 없음"
+    「새 내용」 점은 updated가 달린 끝낸 레슨에만(홈·설정), 심화 별에는 없음. 점은 끝낸 레슨에만 켜지므로 1장 밖(9-4·10-1·16-1, v0.5.1)은 빼고 본다"""
     done = ["1-%d" % k for k in range(1, 6)]
+    want = [x for x in _updated_lessons_in_data() if x in done]
+    assert want, "data/lessons 1장에 updated 레슨이 하나도 없음"
     seed = {"saveVer": 1, "xp": 120, "yeopjeon": 30, "completed_lessons": done, "current_lesson": "2-1", "current_chapter": 2,
             "grading_results": {k: {"perfect": True, "attempts": 1} for k in done}}
     with App("iPhone 17", save=seed, url=real_url()) as a:
         a.start()
         got = _dots(a)
-        print("    updated v0.2 lessons in data: %s, dots on home: %s" % (want, got))
+        print("    updated lessons in data (done): %s, dots on home: %s" % (want, got))
         assert sorted(got) == sorted(want), (got, want)
         ch1_flags = [("1-%d" % k) in want for k in range(1, 6)]
         assert any(ch1_flags), "need at least one updated lesson in chapter 1 main course"
@@ -1408,7 +1408,8 @@ def _daily_answer_one(a, shots):
         a.page.wait_for_selector("#result:not([hidden])")
     if it["type"] == "choice":   # 맞힌 결과 창에는 정답 줄이 없다(틀린 경우의 정답 표는 test_lesson_wrong_option)
         res = a.page.inner_text("#result")
-        assert "SELECT" not in res, "feedback must not repeat the question SQL: %r" % res
+        # v0.5.1: 「SELECT」 낱말만 찾으면 해설 글(3장 틀 「… 표는 SELECT가 달라요」)에도 걸려 날짜마다 실패했다 → 문제 SQL 자체가 다시 나오는지 본다
+        assert " ".join(it["code"].split()) not in " ".join(res.split()), "feedback must not repeat the question SQL: %r" % res
     assert a.cont(), "daily item %d (%s) judged wrong" % (idx, it["type"])
     return it["type"]
 
@@ -1921,7 +1922,7 @@ def test_lesson():
         a.page.click("#tablesbtn")
         secs = _sheet_checks(a, {"shops": "가게", "items": "물건"})
         print("    sheet: %s" % [(x["name"], len(x["cols"]), x["rows"]) for x in secs])
-        assert secs[0]["cols"][0] == "shop_id — 가게 번호", secs[0]["cols"]
+        assert secs[0]["cols"][0].startswith("shop_id — 가게 번호"), secs[0]["cols"]   # v0.5.1: 끝에 숨은 글 「기본 키」
         assert secs[1]["heads"][:2] == ["item_id/물건 번호", "shop_id/가게 번호"], secs[1]["heads"]
         a.page.wait_for_timeout(200)
         keep(a, "lesson-3-tables-sheet.png", "lesson-tables-sheet.png")
@@ -2039,16 +2040,16 @@ def _seed_before(lid):
             "grading_results": {x: {"perfect": True, "attempts": 1} for x in done}}
 
 
-def walk_lesson(lid, device="iPhone 17", probe=None, wrong_once=None, probe_result=False):
+def walk_lesson(lid, device="iPhone 17", probe=None, wrong_once=None, probe_result=False, color_scheme=None, tag_suffix=""):
     """실제 레슨 lid를 처음부터 끝까지 정답으로 풀며 화면마다 캡처·측정한다. 돌려줌: (캡처 이름 목록, 문제점 목록)
     probe(app, kind)가 있으면 카드·문제 화면마다 캡처 전에 불러 그 문제점 목록을 더한다(probe_result면 결과 창에서도).
     wrong_once(item)가 참인 터치 문제는 처음 한 번 일부러 틀린다(결과 창 「정답:」 줄을 보려고). 다시 나오면 맞게 푼다."""
     shots, fails = [], []
-    tag = "walk-%s" % lid
+    tag = "walk-%s%s" % (lid, tag_suffix)
     for f in os.listdir(OUT) if os.path.isdir(OUT) else []:
         if f.startswith(tag + "-") and f.endswith(".png"):
             os.remove(os.path.join(OUT, f))
-    with App(device, save=_seed_before(lid), url=real_url()) as a:
+    with App(device, save=_seed_before(lid), url=real_url(), color_scheme=color_scheme) as a:
         a.start()
         if _is_adv(lid):
             # 심화는 「이어서 하기」가 아니라 학습 길의 별(.star-node)로 연다 — 장 평가를 끝냈으니 열려 있어야 함
@@ -2531,6 +2532,77 @@ def test_sheet_on_ledger_questions():
     print("    1-2: %d ledger question screens, 국밥 sheet opened %d" % (seen["ledger"], seen["gukbap"]))
     assert seen["ledger"] >= 3 and seen["gukbap"] >= 1, seen
     assert not fails, "\n".join(fails[:40])
+
+
+SHEET_KEYS_JS = """() => {
+  const sec = (t) => document.querySelector('.tables-sheet .tbl-sec[data-table="' + t + '"]');
+  const li = (t, c) => { const s = sec(t); return s ? s.querySelector('li[data-col="' + c + '"]') : null; };
+  const info = (n) => n ? { cls: n.className, svg: !!n.querySelector('svg.key-ic'), tag: (n.querySelector('.key-fk') || {}).innerText || '',
+    sr: [...n.querySelectorAll('.sr')].map((x) => x.textContent), tagHidden: !!n.querySelector('.key-fk[aria-hidden="true"]'),
+    right: Math.round(n.getBoundingClientRect().right) } : null;
+  const lg = document.querySelector('.modal .tables-legend');
+  const sheet = document.querySelector('.modal');
+  return { orderId: info(li('orders', 'order_id')), custId: info(li('orders', 'customer_id')), status: info(li('orders', 'status')),
+    custPk: info(li('customers', 'customer_id')), legend: lg ? lg.innerText.replace(/\\n/g, ' ') : null,
+    legendSr: lg ? [...lg.querySelectorAll('.sr')].map((x) => x.textContent).join('') : '',
+    styled: document.querySelectorAll('.modal [style]').length,
+    vw: document.documentElement.clientWidth, sheetRight: Math.round(sheet.getBoundingClientRect().right),
+    hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+}"""
+
+
+def _check_sheet_keys(a, shot):
+    """10-1 「customer_id가 가리키는 장부」 문제에서 쓸 표 보기를 열어 키 표시를 본다. 돌려줌: 문제점 목록"""
+    out = []
+    a.page.click("#tablesbtn")
+    _sheet_checks(a, {"orders": "주문", "customers": "손님"})
+    a.page.wait_for_timeout(600)
+    k = a.js(SHEET_KEYS_JS)
+    print("    sheet keys: order_id %s / customer_id %s / legend %r" % (k["orderId"], k["custId"], k["legend"]))
+    if not (k["orderId"] and "key-pk" in k["orderId"]["cls"] and k["orderId"]["svg"] and k["orderId"]["sr"] == ["기본 키"]):
+        out.append("orders.order_id has no primary key mark: %r" % k["orderId"])
+    if not (k["custPk"] and "key-pk" in k["custPk"]["cls"] and k["custPk"]["svg"]):
+        out.append("customers.customer_id has no primary key mark: %r" % k["custPk"])
+    c = k["custId"]
+    if not (c and c["tag"] == "→ customers" and c["tagHidden"] and not c["svg"] and c["sr"] == ["손님(customers) 장부의 번호를 가리켜요"]):
+        out.append("orders.customer_id has no foreign key tag: %r" % c)
+    if not (k["status"] and "key-" not in k["status"]["cls"] and not k["status"]["tag"]):
+        out.append("orders.status should have no key mark: %r" % k["status"])
+    if not (k["legend"] and "기본 키" in k["legend"] and "→" in k["legend"] and "다른 장부를 가리키는 번호" in k["legend"]):
+        out.append("legend missing: %r" % k["legend"])
+    if k["styled"]:
+        out.append("style attributes in sheet: %d" % k["styled"])
+    if k["hscroll"] or any(x and x["right"] > k["vw"] for x in (k["orderId"], k["custId"])):
+        out.append("sheet rows overflow the screen: %r" % k)
+    a.shot(shot, full=False)
+    a.page.click(".modal .btn.primary")
+    a.page.wait_for_selector(".modal-back", state="detached", timeout=3000)
+    return out
+
+
+def test_sheet_keys_10_1():
+    """v0.5.1 「장부 설계도」: 10-1을 끝까지 풀며(셋째 카드 기본 키·외래 키 포함) 「customer_id는 어느 장부」 문제에서 쓸 표 보기를 열면
+    orders 표의 order_id에 열쇠(기본 키), customer_id에 「→ customers」(외래 키), 맨 위에 범례. 아이폰 17 밝게 · 아이폰 SE 어둡게"""
+    for dev, scheme, suffix in (("iPhone 17", None, ""), ("iPhone SE", "dark", "-se-dark")):
+        seen = {"sheet": 0, "keycard": 0}
+
+        def probe(a, kind, dev=dev, suffix=suffix, seen=seen):
+            if kind == "card":
+                if "기본 키" in (a.page.inner_text(".card-view") or ""):
+                    seen["keycard"] += 1
+                return []
+            if kind != "choice":
+                return []
+            q = a.page.inner_text("article.item h1.q")
+            if "customer_id는 어느 장부" not in q:
+                return []
+            seen["sheet"] += 1
+            return _check_sheet_keys(a, "sheet-keys-10-1%s.png" % suffix)
+
+        shots, fails = walk_lesson("10-1", device=dev, probe=probe, color_scheme=scheme, tag_suffix=suffix)
+        print("    10-1 %s %s: %d screens, key card %d, sheet %d" % (dev, scheme or "light", len(shots), seen["keycard"], seen["sheet"]))
+        assert seen["keycard"] == 1 and seen["sheet"] >= 1, seen
+        assert not fails, "\n".join(fails[:40])
 
 
 FAKE_BIP_JS = """() => {

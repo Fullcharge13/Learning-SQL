@@ -34,6 +34,9 @@
 // - UPPER·LOWER는 장터 값이 모두 한글이라 바꿀 것이 없다. 카드에서 UPPER(name)이 그대로인 것을 보여 주고, 영어 글자 상수 'sql'로 한 번 보인다.
 //   TRIM은 장터 값에 앞뒤 공백이 없어 보여 줄 데이터가 없다. 말풍선에서 이름만 알리고 문제로 내지 않는다.
 // - 결과 표 보기(choice {sql})의 셈·계산 열에는 같은 별칭(band, avg_age 등)을 붙여 열 머리로 답이 드러나지 않게 한다.
+// - v0.5.1 보강 「값의 종류」(updated): 9-4 셋째 카드. 장터 열의 종류(price·stock·age·번호 = INTEGER, name 등·날짜 = TEXT, data/market.sql)와
+//   돈을 정수로 적는 까닭. 0.1 + 0.2 = 0.3이 이 장터 SQLite에서는 거짓('달라요', 실수 REAL은 2진 소수라 0.30000000000000004).
+//   PostgreSQL·MySQL은 0.1 같은 소수 글자를 정확한 소수(NUMERIC·DECIMAL)로 읽어 참이 된다 → 「이 장터에서는」(판정 R36).
 export const CHAPTER = { id: 9, title: "값 바꿔 보기" };
 
 export const LESSONS = [
@@ -442,7 +445,7 @@ export const LESSONS = [
     ],
   },
   {
-    id: "9-4", chapter: 9, title: "숫자 함수와 CAST",
+    id: "9-4", chapter: 9, title: "숫자 함수와 CAST", updated: "v0.5.1",
     goal: "정수 나눗셈을 CAST로 피하고 ROUND·ABS로 숫자를 다듬는다",
     summary: [
       "이 장터의 정수 ÷ 정수는 소수점 버림",
@@ -457,6 +460,10 @@ export const LESSONS = [
       {
         say: "ROUND(라운드)는 반올림이에요. 뒤 숫자 1은 소수 첫째 자리까지, 빼면 정수로! ABS는 부호를 떼요. 아래 gap은 평균 나이가 40살에서 얼마나 먼지예요. ROUND는 보기 좋게 자리를 줄일 때 써요.",
         sql: "SELECT kind,\n  ROUND(AVG(age), 1) AS avg_age,\n  ROUND(ABS(AVG(age) - 40), 1) AS gap\nFROM customers\nGROUP BY kind",
+      },
+      {
+        say: "값에도 종류가 있어요. price는 정수(INTEGER), name은 글자(TEXT)! 이 장터에서는 아래처럼 0.1 더하기 0.2가 0.3과 조금 달라요. 실수 셈엔 작은 오차가 생길 수 있거든요. 엽전처럼 돈은 정수나 정확한 소수 종류로 적어요.",
+        sql: "SELECT CASE WHEN 0.1 + 0.2 = 0.3\n  THEN '같아요' ELSE '달라요' END\n  AS result",
       },
     ],
     items: [

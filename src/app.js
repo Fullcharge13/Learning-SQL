@@ -38,7 +38,7 @@ import * as tutorial from "./ui/tutorial.js";
 import * as workshop from "./ui/workshop.js";
 import * as report from "./ui/report.js";
 
-export const VERSION = "v0.5";
+export const VERSION = "v0.5.1";
 const SCREENS = { splash, home, lesson, done, badges, closet, settings, stall, tutorial, workshop, report };
 
 // ---- 저장소 (사파리 사생활 보호 모드 등에서 localStorage 접근이 막혀도 앱은 돈다) ----

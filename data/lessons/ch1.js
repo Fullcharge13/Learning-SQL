@@ -5,6 +5,9 @@
 // customers(60)·orders(591)·order_items(1,241)는 설명 카드·객관식·빈자리·순서 문제에서만 통째로 본다.
 // v0.2 보강(디딤돌 조사 docs/specs/2026-11-06-심화-1-6장-디딤돌.md): 1-4 카드 1에서 50행 넘는 표의 「… 외 N행」 읽기를
 // 처음 짚고(손님 60명 = 50 + 10), 주문 591행을 세는 객관식 하나를 더했다. 1-A3 「다섯 장부 탐험」이 기대는 기초다.
+// v0.5.1 보강 「SQL 다섯 갈래」(updated "v0.2" → "v0.5.1"): 1-4 셋째 카드(글자만, SQL 상자 없음). 찾아보기(이 앱에서 배우는 것),
+// 장부 고치기·장부 만들기·권한·묶어서 확정하거나 되돌리기를 한국어로만 적는다. 데이터를 바꾸는 SQL 낱말은 영어로 쓰지 않는다
+// (설계 D11, 점검기 readonly가 한국어 글의 영어 낱말도 막음) — 찾아보기만 SELECT를 괄호로 붙였다.
 export const CHAPTER = { id: 1, title: "장터 장부 펼치기" };
 
 export const LESSONS = [
@@ -365,7 +368,7 @@ export const LESSONS = [
     ],
   },
   {
-    id: "1-4", chapter: 1, title: "장터의 다섯 장부", updated: "v0.2",
+    id: "1-4", chapter: 1, title: "장터의 다섯 장부", updated: "v0.5.1",
     goal: "장터의 다섯 표가 무엇을 적는지 안다",
     summary: [
       "shops 가게, items 물건, customers 손님",
@@ -380,6 +383,9 @@ export const LESSONS = [
       {
         say: "orders는 누가 언제 주문했는지, order_items는 그 주문에 어떤 물건을 몇 개 담았는지 적어요. 한 주문에 물건이 셋이면 order_items에는 행이 세 개 생겨요.",
         sql: "SELECT * FROM order_items",
+      },
+      {
+        say: "SQL 말은 하는 일로 다섯 갈래예요. 장부 찾아보기(SELECT), 행 넣기·고치기·지우기, 장부 만들기·버리기, 권한 주고 거두기, 여러 고침을 한꺼번에 확정·되돌리기. 이 앱은 찾아보기만 배워요. 장부가 망가질 걱정 없이 마음껏 연습하라고요!",
       },
     ],
     items: [

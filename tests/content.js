@@ -66,6 +66,7 @@ const BUILD_ROWS_MAX = 50;    // 정답 결과가 이보다 길면 비교 표가
 const SINGLE_TOKEN_UPTO = 5;  // 1~5장 조립 카드는 낱말 하나가 카드 하나(설계 §4-3)
 export const ADV_PHRASE_TOKENS = 3;   // 판정 R51: 1~5장 심화 조립은 R38 구절 카드(1~3토큰, CARD_COLS 이하)를 쓸 수 있음
 const CARDS_RANGE = [1, 2];   // 설명 카드 수
+export const CARDS_MAX_UPDATED = 3;   // v0.5.1: 이미 나간 레슨을 보강하면(updated) 보강 카드 한 장을 더해 3장까지
 const ITEMS_RANGE = [10, 14], EXAM_ITEMS_RANGE = [10, 16];   // 레슨당 문제 「12개 안팎」(설계 §6)
 export const TIMEOUT_MS = 1500;   // 실행 한 번의 제한(앱은 3초, 휴대폰은 이 컴퓨터보다 느림)
 export const SLOW_MS = 500;   // 학습자가 늘 보는 SQL(정답·설명 카드·보기)이 이보다 오래 걸리면 알림
@@ -541,8 +542,10 @@ export function checkChapter(mod, chapter, engine, { concepts = DATA_CONCEPTS, s
     else lesson.summary.forEach((s, i) => text(`${lid} summary[${i}]`, s, SUMMARY_MAX, { hangul: false }));
 
     const cards = Array.isArray(lesson.cards) ? lesson.cards : [];
-    if (!Array.isArray(lesson.cards) || cards.length < CARDS_RANGE[0] || cards.length > CARDS_RANGE[1]) {
-      add(`${lid} cards`, "shape", `설명 카드는 ${CARDS_RANGE[0]}~${CARDS_RANGE[1]}장`);
+    const cardsMax = "updated" in lesson ? CARDS_MAX_UPDATED : CARDS_RANGE[1];
+    if (!Array.isArray(lesson.cards) || cards.length < CARDS_RANGE[0] || cards.length > cardsMax) {
+      add(`${lid} cards`, "shape", cardsMax === CARDS_RANGE[1] ? `설명 카드는 ${CARDS_RANGE[0]}~${CARDS_RANGE[1]}장(보강한 레슨 updated는 ${CARDS_MAX_UPDATED}장까지)`
+        : `보강한 레슨(updated)의 설명 카드는 ${CARDS_RANGE[0]}~${CARDS_MAX_UPDATED}장`);
     }
     cards.forEach((c, i) => checkCard(c, `${lid} cards[${i}]`));
 

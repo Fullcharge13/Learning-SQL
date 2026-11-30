@@ -586,3 +586,22 @@ test("bare-column distractor caught on column-sorted databases (old 9-A2-b1 pric
     .filter((i) => i.where.includes("adv-sorted-build") && i.rule === "swap-extra" && /price >= 10\b/.test(i.msg));
   assert.ok(hit.length, show(hit));
 });
+
+// v0.5.1: 이미 나간 레슨을 보강하면(updated) 보강 카드 한 장을 더해 설명 카드 3장까지. 새 레슨(updated 없음)은 그대로 1~2장.
+test("cards: 3 cards only on a reinforced lesson (updated), never 4", () => {
+  const withCards = (n, updated) => {
+    const LESSONS = structuredClone(good.LESSONS);
+    const l = LESSONS[0];
+    while (l.cards.length < n) l.cards.push({ say: "보강 카드예요. 아래 표를 봐요." });
+    l.cards.length = n;
+    if (updated) l.updated = updated; else delete l.updated;
+    return { ...good, LESSONS };
+  };
+  const cardIssues = (mod) => checkChapter(mod, 5, engine, { concepts: good.CONCEPTS })
+    .filter((i) => i.rule === "shape" && /cards$/.test(i.where));
+  assert.deepEqual(cardIssues(withCards(3, "v0.5.1")), []);
+  assert.equal(cardIssues(withCards(3, null)).length, 1);
+  assert.match(cardIssues(withCards(3, null))[0].msg, /1~2장/);
+  assert.equal(cardIssues(withCards(4, "v0.5.1")).length, 1);
+  assert.match(cardIssues(withCards(4, "v0.5.1"))[0].msg, /3장/);
+});

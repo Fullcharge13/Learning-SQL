@@ -571,6 +571,12 @@ body.kbd-open .lesson-foot.has-dock { padding-bottom: 8px; }
 .tbl-name small { font-size: .8rem; color: var(--ink-2); font-weight: 700; margin-left: 4px; }
 .col-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; font-size: .9rem; }
 .col-list code { font-family: var(--mono); font-weight: 800; }
+/* v0.5.1 「장부 설계도」: 기본 키 열쇠, 외래 키 「→ 표」 꼬리표, 시트 맨 위 범례 */
+.col-list .key-ic, .tables-legend .key-ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--sun-ink); }
+.col-list .key-ic { margin-left: 4px; }
+.key-fk { display: inline-block; font-family: var(--mono); font-size: .8rem; font-weight: 800; line-height: 1.5; color: var(--teal-ink); background: var(--teal-soft); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+.tables-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0 0 10px; font-size: .88rem; }
+.tables-legend .lg-part { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cmp .rt-scroll { max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
 
 /* ---------- 완료 ---------- */

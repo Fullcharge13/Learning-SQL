@@ -1,5 +1,5 @@
 <!-- 이 파일은 tools/readme_gen.py가 data/ 표에서 자동으로 만든다. 손으로 고치지 말 것. -->
-# 두억이와 SQL! v0.5
+# 두억이와 SQL! v0.5.1
 
 **한국어** | [English](README.en.md)
 
@@ -8,15 +8,15 @@
 **▶ [앱 바로 열기](https://fullcharge13.github.io/Learning-SQL/)** · 무료 · 회원가입 없음
 
 <p align="center"><img src="docs/img/card-01.png" alt="카드 1: 하루 10분, 폰으로 배우는 SQL — 학습 길 화면과 두억이" width="100%"></p>
-<p align="center"><img src="docs/img/card-02.png" alt="카드 2: 타자 없이 카드로 SQL 조립, 진짜로 실행해 채점 — 17장 · 레슨 121(심화 36 포함) · 문제 1,563" width="49%"> <img src="docs/img/card-03.png" alt="카드 3: 두억이의 가게 — 의뢰 15 · 성장 5 · 칸 6" width="49%"><br><img src="docs/img/card-04.png" alt="카드 4: 분석 보고서 공방과 배지·의상 — 보고서 5 · 배지 18 · 의상 10" width="49%"> <img src="docs/img/card-05.png" alt="카드 5: 지금 바로 시작 — 주소와 홈 화면에 추가 방법" width="49%"></p>
+<p align="center"><img src="docs/img/card-02.png" alt="카드 2: 타자 없이 카드로 SQL 조립, 진짜로 실행해 채점 — 17장 · 레슨 121(심화 36 포함) · 문제 1,564" width="49%"> <img src="docs/img/card-03.png" alt="카드 3: 두억이의 가게 — 의뢰 15 · 성장 5 · 칸 6" width="49%"><br><img src="docs/img/card-04.png" alt="카드 4: 분석 보고서 공방과 배지·의상 — 보고서 5 · 배지 18 · 의상 10" width="49%"> <img src="docs/img/card-05.png" alt="카드 5: 지금 바로 시작 — 주소와 홈 화면에 추가 방법" width="49%"></p>
 
 ## 한눈에 보기
 
-- **배우기**: 17장 · 레슨 85개 · 심화 레슨 36개 · 문제 1563개(그중 카드 조립 220개)
+- **배우기**: 17장 · 레슨 85개 · 심화 레슨 36개 · 문제 1564개(그중 카드 조립 220개)
 - **놀며 익히기**: 두억이의 가게 의뢰 15개 · 성장 5가지 · 분석 보고서 5편 · 매일 도전
 - **꾸준히**: 연속 기록 · 일일 퀘스트 6종 · 배지 18개 · 두억이 의상 10벌
 - **서버 없음**: SQL 실행은 브라우저 안의 sql.js(`1.15.2`, 브라우저에서 돌아가는 SQLite)가 맡고, 진도는 휴대폰 안에만 저장돼요.
-- **판**: v0.5 (게임 안 버전 표시, `LOG.md`의 판 번호와 같음)
+- **판**: v0.5.1 (게임 안 버전 표시, `LOG.md`의 판 번호와 같음)
 
 ## 배우는 것
 

@@ -455,7 +455,7 @@ def test_stall_version_and_commands():
     files = _files()
     dev = files["docs/develop.md"]
     assert "node tests/sim/stall.js" in dev and "node tests/stall_requests.js" in dev
-    assert _app_version() == "v0.5" and "# 두억이와 SQL! v0.5\n" in files["README.md"]
+    assert _app_version() == "v0.5.1" and "# 두억이와 SQL! v0.5.1\n" in files["README.md"]
 
 
 def test_workshop_section():

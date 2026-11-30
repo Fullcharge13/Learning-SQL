@@ -39,6 +39,9 @@
 //   LAG로 지난달을 붙이는 조립은 OVER 안에 「(ORDER BY month)」만 둔다 — 달(month)은 묶은 뒤 한 행씩이라 고유하다.
 //   16-3-b2·16-5-b1의 「SELECT month, ROUND((n - prev)」 카드는 식 가운데(ROUND 괄호 안)에서 다음 카드 「* 100.0 / prev, 1) AS pct」로 나뉜다.
 //   한 장 30칸·더미 12장(R47) 안에 넣으려고 받아들인 나눔이다(검토 2026-11-05). 헷갈림 「* 100 / prev, 1) AS pct」가 바로 이 뒤 반쪽이라 나눔이 연습거리이기도 하다.
+// - v0.5.1 보강 「날짜를 적는 차례」(updated): 16-1 셋째 카드. 연-월-일 글자는 글자 차례 = 날짜 차례라 ORDER BY·비교가 맞고,
+//   일/월/연 글자('02/01/2026' = 1월 2일, '01/12/2026' = 12월 1일)는 글자 차례로 01/12가 앞에 와서 틀어진다.
+//   UNION ALL(13장)로 글자 넷을 한 열(day)에 쌓아 ORDER BY day → 01/12/2026, 02/01/2026, 2026-01-02, 2026-12-01(openEngine으로 확인).
 export const CHAPTER = { id: 16, title: "날짜와 시계열" };
 
 // 장터 예 「월별 매출과 증감률」 (16-3 첫 카드·16-5 카드)
@@ -54,7 +57,7 @@ const MONTHLY = "SELECT strftime('%Y-%m', ordered_on)\n    AS month,\n  COUNT(*)
 
 export const LESSONS = [
   {
-    id: "16-1", chapter: 16, title: "날짜 셈하기",
+    id: "16-1", chapter: 16, title: "날짜 셈하기", updated: "v0.5.1",
     goal: "date()로 며칠 뒤를 내고 JULIANDAY로 사이 날 수를 센다",
     summary: [
       "date(날짜, '+7 days')는 7일 뒤",
@@ -69,6 +72,10 @@ export const LESSONS = [
       {
         say: "15장에서 미뤄 둔 날 수 세기! JULIANDAY(줄리안데이)는 날짜를 아주 먼 옛날부터 센 날 번호로 바꿔요. 그래서 둘을 빼면 사이 날 수예요. 무쇠는 2월 4일에 사고 5일 뒤에 또 왔네요.",
         sql: GAP_DAYS,
+      },
+      {
+        say: "이 장터의 날짜는 '2026-01-02'처럼 연-월-일 차례 글자라서 글자 차례가 곧 날짜 차례예요. 줄 세우기·비교가 맞는 까닭! 일/월/연으로 적으면 아래처럼 01/12(12월 1일)가 02/01(1월 2일)보다 앞에 와 버려요.",
+        sql: "SELECT '2026-01-02' AS day\nUNION ALL SELECT '2026-12-01'\nUNION ALL SELECT '02/01/2026'\nUNION ALL SELECT '01/12/2026'\nORDER BY day",
       },
     ],
     items: [
